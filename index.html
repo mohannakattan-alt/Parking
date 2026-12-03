@@ -333,7 +333,7 @@ MU.forEach(u=>{const r=u[1];if(r[13]&&!r[13].note)r[13]=W(r[13],'نظام 136/20
 U.push(...MU);
 const SYS={a:'أمانة عمّان الكبرى',m:'البلديات (خارج أمانة عمّان)'};
 const isM=id=>id>=11;
-const perOK=(sys,role,id)=>sys==='m'?isM(id):(!isM(id)||(role!=='new'&&(id===11||id===12)));
+const perOK=(sys,role,id)=>sys==='m'?isM(id):(!isM(id)||(role!=='new'&&id===11));
 const isR=(p,r)=>![1,2,3,9,11,12].includes(p)||!!r.rnd;
 const N93='من 1993 (المادة 19): لا تُفرض مواقف للأبنية المتصلة بالطريق بدرج أو ممر عرضه أقل من 3م؛ والبناء الذي يزيد على 8 شقق تُوفَّر مواقف لجميع شققه؛ وإذا زاد عدد الشقق في الطابق على شقتين تُوفَّر مواقف تكفي لكامل الطوابق المسموحة.';
 U.forEach(u=>{const r=u[1];if(r[2])r[9]=/^(السكن|سكن)/.test(u[0])?W(r[2],N93):r[2];
@@ -357,7 +357,7 @@ function fillPer(){const sys=st.sys||'a',role=$('role').value,cur=$('per').value
   const ps=P.filter(p=>perOK(sys,role,p.id));
   $('per').innerHTML=ps.map(p=>`<option value="${p.id}">${p.l} · ${p.s}</option>`).join('');
   if(ps.some(p=>p.id==cur))$('per').value=cur;else $('per').value=sys==='m'?'15':'6';
-  $('sysH').textContent=sys==='m'?'أنظمة البلديات فقط: 1985، 2009، 2016، 2022، 2025.':($('role').value==='new'?'أنظمة الأمانة فقط. أنظمة البلديات متاحة للمساحات المرخصة القائمة.':'أنظمة الأمانة، وللمساحات المرخصة القائمة زمن البلديات: أنظمة البلديات قبل 2016 (1985 و2009) فقط.');
+  $('sysH').textContent=sys==='m'?'أنظمة البلديات فقط: 1985، 2009، 2016، 2022، 2025.':($('role').value==='new'?'أنظمة الأمانة فقط. نظام البلديات 1985 وتعديلاته حتى 2007 متاح للمساحات المرخصة القائمة.':'أنظمة الأمانة، وللمساحات المرخصة القائمة زمن البلديات: نظام البلديات 1985 وتعديلاته حتى 2007 فقط.');
   const sub=document.querySelector('header .sub');if(sub)sub.textContent=sys==='m'?'حسب نظام الأبنية وتنظيم المدن والقرى في البلديات وتعديلاته من 1985 حتى 2025، لكل تاريخ نظام معادلته':'حسب أنظمة أمانة عمّان الكبرى وتعديلاتها من 1979 حتى نظام 2026، لكل تاريخ نظام معادلته'}
 $('flr').innerHTML=FORD.filter(i=>!isMz(i)||MZOK.includes(lvl(i))).map(i=>`<option value="${i}">${FL[i]}</option>`).join('');
 $('flr').value='5';
@@ -473,7 +473,7 @@ $('frm').addEventListener('submit',e=>{e.preventDefault();const r=rule();if(!r)r
   if(r.a){row.t=$('typ').value||r.a[0];row.area=parseFloat($('area').value)||0}
   r.x.forEach(x=>{row[x.k]=parseFloat($('c_'+x.k).value)||0});
   row.role=$('role').value;
-  if(!perOK(st.sys||'a',row.role,row.p)){$('msg').textContent='أنظمة البلديات 2016 و2022 و2025 غير نافذة في أمانة عمّان، والبلديات قبل 2016 متاحة للمساحات المرخصة القائمة فقط.';return}
+  if(!perOK(st.sys||'a',row.role,row.p)){$('msg').textContent='في أمانة عمّان يُدمج من أنظمة البلديات نظام 1985 وتعديلاته حتى 2007 فقط، وللمساحات المرخصة القائمة فقط.';return}
   if(row.role==='new'){const {t,s}=readTake();
     for(const k in t){const x=st.rows.find(y=>y.id==k);if(t[k]<0){$('msg').textContent='لا يمكن إدخال قيم سالبة.';return}
       if(x&&t[k]>remOf(x)+1e-9){$('msg').textContent='المحوّل من مساحة '+pl(x.p)+' ('+fmt(t[k])+') أكبر من المتبقي فيها ('+fmt(remOf(x))+' م²).';return}}
