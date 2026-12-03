@@ -123,6 +123,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 <section class="band" style="padding-top:8px"><div class="wrap main">
   <form class="panel form" id="frm" novalidate>
     <h2>إضافة احتساب</h2>
+    <div class="f"><label for="sys">النظام المطبق</label><select id="sys"><option value="a">أمانة عمّان الكبرى</option><option value="m">البلديات (خارج أمانة عمّان)</option></select><p class="hint" id="sysH" style="margin:6px 0 0"></p></div>
     <div class="f"><label for="per">تاريخ النظام</label><select id="per"></select></div>
     <div class="row2"><div class="f"><label for="cat">الفئة</label><select id="cat"></select></div>
     <div class="f"><label for="use">الاستعمال</label><select id="use"></select></div></div>
@@ -176,7 +177,12 @@ const P=[
 {id:4,l:'2005 – 2018',s:'المعدل 21 لسنة 2005',pre:1},
 {id:5,l:'2018 – 2019',s:'نظام 28 لسنة 2018',pre:0},
 {id:6,l:'2019 – 2027',s:'المعدل 21/2019 وتعديلاته',pre:0},
-{id:8,l:'من 2027',s:'نظام 37 لسنة 2026',pre:0}];
+{id:8,l:'من 2027',s:'نظام 37 لسنة 2026',pre:0},
+{id:11,l:'بلديات 1985 – 2009',s:'نظام 19 لسنة 1985 وتعديلاته 1988 و2001 و2007',pre:1},
+{id:12,l:'بلديات 2009 – 2017',s:'المعدل 36 لسنة 2009',pre:1},
+{id:13,l:'بلديات 2017 – 2022',s:'نظام 136 لسنة 2016',pre:0},
+{id:14,l:'بلديات 2022 – 2025',s:'نظام 1 لسنة 2022',pre:0},
+{id:15,l:'بلديات من 2025',s:'نظام 1/2022 والمعدل 12 لسنة 2025',pre:0}];
 const FL0=['التسوية الخامسة','التسوية الرابعة','التسوية الثالثة','التسوية الثانية','التسوية الأولى','الطابق الأرضي','الطابق الأول','الطابق الثاني','الطابق الثالث','الطابق الرابع','الطابق الخامس','الطابق السادس'];
 const MZ0=4;const FL=FL0.concat(FL0.slice(MZ0).map(f=>'سدة '+f),['سدة '+FL0[3]]);const MZOK=[3,4,5,6];
 const isMz=i=>i>=FL0.length;const lvl=i=>i===FL.length-1?3:isMz(i)?i-FL0.length+MZ0:i;const ford=i=>isMz(i)?lvl(i)*2+1:i*2;
@@ -279,7 +285,56 @@ const U=[
 ['المستشفيات',{1:C('عدد الأسرّة',3),2:C('عدد الأسرّة',3),3:L('fc',100),4:L('fc',80),5:HOS,6:HOS,7:HOS,8:L('fcm',60)}]
 ];
 const EXL={bus:'مواقف الحافلات / الباصات',mid:'مواقف حافلات متوسطة (بديل)',big:'مواقف حافلات كبيرة (بديل)',wait:'مواقف الانتظار',amb:'مواقف سيارات الإسعاف'};
-const isR=(p,r)=>![1,2,3,9].includes(p)||!!r.rnd;
+// ---- أنظمة البلديات (نظام الأبنية وتنظيم المدن والقرى) ----
+const NU={k:'n',l:'عدد الوحدات السكنية (الشقق)'};
+const RMIN=v=>R('f',[NU],g=>g.n>0?Math.min(g.f/v,g.n):g.f/v,'الأقل من: مساحة البناء ÷ '+v+' أو عدد الوحدات السكنية',null,'مساحة البناء السكني (م²)');
+const RMAX=v=>R('f',[NU],g=>Math.max(g.f/v,g.n),'الأكثر من: المساحة الإجمالية ÷ '+v+' أو عدد الشقق',null,'المساحة الإجمالية للبناء (م²)');
+const RU=(k,t)=>R('',[NU],g=>g.n*k,t);
+const MZ=t=>Z0('العدد',t);
+const NO09='تعديل 36/2009 استبدل نص المواقف بقائمة محددة لم يرد فيها هذا الاستعمال، فلا تترتب له مواقف بموجب النص.';
+const N85='نظام 19/1985 م10/و-3: «الأبنية الأخرى» موقف لكل 100م² من مساحة طوابق البناء.';
+const GEN85=W(L('fcm',100),N85);
+const ACC='تُستثنى مساحات السدد التجارية والمواقف والخدمات.';
+const IND=(fn,d,note)=>W(R('f',[{k:'s',l:'مساحة مستودعات التخزين (م²)'},{k:'n2',l:'مساحة المكاتب التابعة (م²)'}],fn,d,null,'مساحة الإنتاج والمشاغل (م²)'),note);
+const MU=[
+['السكن أ وب (بلديات)',{11:RMIN(150),12:RU(1,'موقف لكل وحدة سكنية'),13:RMAX(150),14:RMAX(300),15:RMAX(300)}],
+['السكن ج (بلديات)',{11:RMIN(150),12:RU(0.5,'موقف لكل وحدتين سكنيتين'),13:RMAX(150),14:RMAX(300),15:RMAX(300)}],
+['السكن الريفي والزراعي (بلديات)',{11:MZ('معفاة بموجب م10/هـ من نظام 1985 (المناطق الشعبية والريفية والزراعية).'),12:RU(1,'موقف لكل وحدة سكنية'),13:RMAX(150),14:RMAX(300),15:RMAX(300)}],
+['السكن د (بلديات)',{11:MZ('معفاة بموجب م10/هـ من نظام 1985.'),12:MZ(NO09),13:RMAX(150),14:RU(0.5,'موقف لكل شقتين'),15:RU(0.5,'موقف لكل شقتين')}],
+['السكن هـ والسكن الشعبي (بلديات)',{11:MZ('معفاة بموجب م10/هـ من نظام 1985.'),12:MZ(NO09),13:MZ('لم ترد في جدول نظام 2016.'),14:MZ('لم ترد في جدول نظام 2022.'),15:MZ('لم ترد في جدول نظام 2022.')}],
+['السكن: المساكن المستقلة (بلديات)',{13:RU(2,'موقفان لكل وحدة سكنية')}],
+['السكن: سكن الطلبة والسكن العمالي (بلديات)',{14:L('fc',150),15:L('fc',150)}],
+['البناء التجاري (بلديات)',{11:GEN85,12:W(L('fc',100),ACC),13:W(L('fc',100),ACC),14:W(L('fc',100),'المناطق والمجمعات التجارية، من المساحة الإجمالية (لا تشمل السدد التجارية). الاستعمالات الأخرى داخل المجمع تُضاف كلٌ باستعماله.'),15:W(L('fc',100),'المناطق والمجمعات التجارية، من المساحة الإجمالية (لا تشمل السدد التجارية). الاستعمالات الأخرى داخل المجمع تُضاف كلٌ باستعماله.')}],
+['البناء التجاري: المجمعات التجارية (بلديات)',{11:GEN85,12:W(L('fc',50),'المجمعات التجارية متعددة الاستعمال. '+ACC.replace('السدد التجارية والمواقف و','')),13:W(L('fc',50),'تُضاف مواقف الاستعمالات الأخرى في المجمع (مقاهٍ، مطاعم، مسارح، قاعات) كلٌ باستعماله.'),14:W(L('fc',100),'في نظام 2022 دُمجت مع المناطق التجارية: موقف لكل 100م².'),15:W(L('fc',100),'في نظام 2022 دُمجت مع المناطق التجارية: موقف لكل 100م².')}],
+['المكاتب والبنوك والمراكز الاجتماعية ومراكز البحوث (بلديات)',{11:GEN85,12:W(L('fc',50),'نص 2009 ذكر المكاتب فقط (موقف لكل 50م² باستثناء مساحة الخدمات).'),13:L('fc',50),14:L('fc',50),15:L('fc',50)}],
+['المكاتب: المهن داخل السكن (بلديات)',{13:C('عدد المهن',1),14:C('عدد المهن',1),15:C('عدد المهن',1)}],
+['المكاتب: الوزارات والدوائر والمؤسسات العامة (بلديات)',{11:GEN85,12:MZ(NO09),13:L('fc',30),14:L('fc',20),15:L('fc',20)}],
+['تأجير السيارات ومكاتب التاكسي ومراكز تدريب السيارات (بلديات)',{11:GEN85,12:MZ(NO09),13:R('fc',[{k:'n',l:'عدد السيارات المسجلة'}],g=>Math.max(g.n,10)+S(g,'fc')/60,'موقف لكل سيارة مسجلة (حد أدنى 10) + مساحة المكتب ÷ 60',null,'مساحة المكتب أو المركز (م²)'),14:R('fc',[{k:'n',l:'عدد السيارات المسجلة'}],g=>Math.max(g.n,10)+S(g,'fc')/50,'موقف لكل سيارة مسجلة (حد أدنى 10) + مساحة المكتب ÷ 50',null,'مساحة المكتب أو المركز (م²)'),15:R('fc',[{k:'n',l:'عدد السيارات المسجلة'}],g=>Math.max(g.n,10)+S(g,'fc')/50,'موقف لكل سيارة مسجلة (حد أدنى 10) + مساحة المكتب ÷ 50',null,'مساحة المكتب أو المركز (م²)')}],
+['الصناعات والحرف والمستودعات (بلديات)',{
+ 11:IND(g=>(g.f+g.n2)/50,'(الإنتاج + المكاتب) ÷ 50، ولا تُحسب مستودعات التخزين','نظام 1985 م10/و-2: موقف لكل 50م² من مساحة البناء ما عدا مستودعات التخزين.'),
+ 12:IND(g=>g.f/50+g.s/300+g.n2/100,'الإنتاج ÷ 50 + المستودعات ÷ 300 + المكاتب الإدارية ÷ 100','تعديل 2009: الصناعية والحرفية ÷50، مستودعات التخزين ÷300، المباني الإدارية للمصانع ÷100.'),
+ 13:IND(g=>g.s/200+g.n2/60,'المستودعات ÷ 200 + المكاتب ÷ 60','جدول نظام 2016 ذكر «البيع بالجملة (مستودعات التخزين)» فقط، ولم يرد فيه نص لمساحات الإنتاج الصناعي، فلا تُحسب لها مواقف هنا.'),
+ 14:IND(g=>(g.f+g.s)/200+g.n2/50,'(الإنتاج + المستودعات) ÷ 200 + المكاتب ÷ 50'),15:IND(g=>(g.f+g.s)/200+g.n2/50,'(الإنتاج + المستودعات) ÷ 200 + المكاتب ÷ 50')}],
+['المطاعم والمقاهي (بلديات)',{11:GEN85,12:W(L('fc',50),'باستثناء مساحة الخدمات.'),13:L('fc',20),14:W(L('fcm',40),'المساحة تشمل السدد.'),15:W(L('fcm',40),'المساحة تشمل السدد.')}],
+['صالات الأفراح والمعارض والمؤتمرات (بلديات)',{11:GEN85,12:W(L('fc',50),'باستثناء مساحة الخدمات.'),13:L('fc',20),14:L('fc',20),15:L('fc',20)}],
+['الفنادق (بلديات)',{11:GEN85,12:W(L('fc',50),'باستثناء مساحة الخدمات.'),13:R('f',[{k:'n',l:'عدد الغرف'},{k:'n2',l:'عدد الأجنحة والشقق الفندقية'}],g=>g.n/4+g.f/20+g.n2,'عدد الغرف ÷ 4 + مساحة المرافق العامة ÷ 20 + عدد الأجنحة والشقق الفندقية',null,'مساحة المرافق العامة (مطاعم، قاعات، صالات) م²'),14:W(R('',[{k:'n',l:'عدد الغرف'},{k:'n2',l:'عدد الأجنحة والشقق الفندقية'}],g=>g.n/4+g.n2,'عدد الغرف ÷ 4 + عدد الأجنحة والشقق الفندقية'),'تُضاف مواقف الاستعمالات الأخرى (صالات أفراح، مؤتمرات...) كلٌ باستعماله.'),15:W(R('',[{k:'n',l:'عدد الغرف'},{k:'n2',l:'عدد الأجنحة والشقق الفندقية'}],g=>g.n/4+g.n2,'عدد الغرف ÷ 4 + عدد الأجنحة والشقق الفندقية'),'تُضاف مواقف الاستعمالات الأخرى (صالات أفراح، مؤتمرات...) كلٌ باستعماله.')}],
+['المدارس الحكومية (بلديات)',{11:GEN85,12:MZ(NO09),13:L('fc',100),14:L('fc',100),15:L('fc',100)}],
+['المدارس الخاصة (بلديات)',{11:GEN85,12:W(L('fc',50),'باستثناء مساحة الخدمات.'),13:L('fc',50),14:L('fc',50),15:L('fc',50)}],
+['رياض الأطفال ودور الحضانة (بلديات)',{11:GEN85,12:MZ(NO09),13:W(L('fc',100),'إضافة إلى موقف باص لكل حضانة أو روضة.'),14:L('fc',100),15:L('fc',100)}],
+['الجامعات والكليات والمعاهد (بلديات)',{11:GEN85,12:W(L('fc',50),'الجامعات فقط وردت في 2009، باستثناء مساحة الخدمات.'),13:L('fc',25),14:L('fc',25),15:L('fc',25)}],
+['المتاحف والمراكز الثقافية ومؤسسات المجتمع المدني (بلديات)',{11:GEN85,12:MZ(NO09),13:L('fc',50),14:L('fc',50),15:L('fc',50)}],
+['العيادات والمراكز الصحية والمختبرات والعيادات البيطرية (بلديات)',{11:GEN85,12:MZ(NO09),13:L('fc',50),14:L('fc',50),15:L('fc',50)}],
+['المستشفيات (بلديات)',{11:GEN85,12:MZ(NO09),13:R('f',[{k:'n',l:'عدد الأسرّة'}],g=>g.n+g.f/50,'موقف لكل سرير + المساحة الطابقية ÷ 50',null,'المساحة الطابقية (م²)'),14:R('f',[{k:'n',l:'عدد الأسرّة أو الحاضنات'}],g=>g.n+g.f/100,'موقف لكل سرير أو حاضنة + المساحة الإجمالية ÷ 100',null,'المساحة الإجمالية (م²)'),15:R('f',[{k:'n',l:'عدد الأسرّة أو الحاضنات'}],g=>g.n+g.f/100,'موقف لكل سرير أو حاضنة + المساحة الإجمالية ÷ 100',null,'المساحة الإجمالية (م²)')}],
+['دور العبادة (بلديات)',{11:GEN85,12:MZ(NO09),13:L('fc',75),14:L('fc',75),15:L('fc',75)}],
+['النوادي والملاعب والصالات الرياضية (بلديات)',{11:GEN85,12:W(L('fc',50),'النوادي والمراكز الرياضية، باستثناء مساحة الخدمات.'),13:L('fc',25),14:L('fc',25),15:L('fc',25)}],
+['المتنزهات (بلديات)',{13:W(L('f',100,'مساحة الأرض (م²)'),'تُضاف مواقف الاستعمالات الأخرى داخل المتنزه.'),14:W(L('f',100,'مساحة الأرض (م²)'),'تُضاف مواقف الاستعمالات الأخرى داخل المتنزه.'),15:W(L('f',100,'مساحة الأرض (م²)'),'تُضاف مواقف الاستعمالات الأخرى داخل المتنزه.')}],
+['مشاريع الطاقة المتجددة (بلديات)',{14:L('fc',100),15:L('fc',100)}]];
+MU.forEach(u=>{const r=u[1];if(r[13]&&!r[13].note)r[13]=W(r[13],'نظام 136/2016 م (ج)، نافذ من 2017/1/1.');});
+U.push(...MU);
+const SYS={a:'أمانة عمّان الكبرى',m:'البلديات (خارج أمانة عمّان)'};
+const isM=id=>id>=11;
+const perOK=(sys,role,id)=>sys==='m'?isM(id):(!isM(id)||(role!=='new'&&(id===11||id===12)));
+const isR=(p,r)=>![1,2,3,9,11,12].includes(p)||!!r.rnd;
 const N93='من 1993 (المادة 19): لا تُفرض مواقف للأبنية المتصلة بالطريق بدرج أو ممر عرضه أقل من 3م؛ والبناء الذي يزيد على 8 شقق تُوفَّر مواقف لجميع شققه؛ وإذا زاد عدد الشقق في الطابق على شقتين تُوفَّر مواقف تكفي لكامل الطوابق المسموحة.';
 U.forEach(u=>{const r=u[1];if(r[2])r[9]=/^(السكن|سكن)/.test(u[0])?W(r[2],N93):r[2];
   if(/^(السكن|سكن)/.test(u[0])){if(r[3])r[3]=W(r[3],N93);if(r[4])r[4]=W(r[4],N93)}
@@ -298,8 +353,12 @@ function localStorage_seen(){try{return localStorage.getItem('parkcalc.seen')===
 nid=Math.max(0,...st.rows.map(r=>r.id))+1;
 const save=()=>{try{localStorage.setItem('parkcalc.v2',JSON.stringify(st));localStorage.setItem('parkcalc.seen','1')}catch(e){}};
 
-$('per').innerHTML=P.map(p=>`<option value="${p.id}">${p.l} · ${p.s}</option>`).join('');
-$('per').value='6';
+function fillPer(){const sys=st.sys||'a',role=$('role').value,cur=$('per').value;
+  const ps=P.filter(p=>perOK(sys,role,p.id));
+  $('per').innerHTML=ps.map(p=>`<option value="${p.id}">${p.l} · ${p.s}</option>`).join('');
+  if(ps.some(p=>p.id==cur))$('per').value=cur;else $('per').value=sys==='m'?'15':'6';
+  $('sysH').textContent=sys==='m'?'أنظمة البلديات فقط: 1985، 2009، 2016، 2022، 2025.':($('role').value==='new'?'أنظمة الأمانة فقط. أنظمة البلديات متاحة للمساحات المرخصة القائمة.':'أنظمة الأمانة، وللمساحات المرخصة القائمة زمن البلديات: أنظمة البلديات قبل 2016 (1985 و2009) فقط.');
+  const sub=document.querySelector('header .sub');if(sub)sub.textContent=sys==='m'?'حسب نظام الأبنية وتنظيم المدن والقرى في البلديات وتعديلاته من 1985 حتى 2025، لكل تاريخ نظام معادلته':'حسب أنظمة أمانة عمّان الكبرى وتعديلاتها من 1979 حتى نظام 2026، لكل تاريخ نظام معادلته'}
 $('flr').innerHTML=FORD.filter(i=>!isMz(i)||MZOK.includes(lvl(i))).map(i=>`<option value="${i}">${FL[i]}</option>`).join('');
 $('flr').value='5';
 function fillUses(){const p=+$('per').value,cur=$('use').value,cc=$('cat').value;
@@ -319,7 +378,7 @@ function fillFields(){const r=rule();if(!r)return;
   $('areaL').textContent=r.fl||'المساحة (م²)';
   $('cnts').innerHTML=r.x.map(x=>`<div class="f"><label for="c_${x.k}">${esc(x.l)}</label><input id="c_${x.k}" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>`).join('');
   $('msg').textContent='';fillSrc()}
-$('per').onchange=fillUses;$('use').onchange=fillFields;
+$('per').onchange=fillUses;$('sys').onchange=()=>{st.sys=$('sys').value;save();fillPer();fillUses();render()};$('use').onchange=fillFields;
 const rowNo=id=>st.rows.findIndex(r=>r.id===id)+1;
 const isNew=r=>r.role?r.role==='new':!!(r.cut||r.alloc||r.of);
 const pIdx=id=>P.findIndex(p=>p.id==id);
@@ -344,7 +403,7 @@ function readTake(){const t={};let s=0;document.querySelectorAll('[data-take]').
 function tkMsg(){const el=$('tkS');if(!el)return;const {s}=readTake(),a=parseFloat($('area').value)||0;el.textContent=s?('المحوّل '+fmt(s)+' م²'+(a>s+1e-9?' + مساحة مضافة جديدة '+fmt(a-s)+' م²':'')):'أدخل كم متر من كل فترة ترخيص صارت للاستعمال الجديد. السدة تُدخل كطابق لحالها.'}
 function sumTake(){const {s}=readTake(),a=$('area');if(s&&(a.dataset.auto==='1'||!(parseFloat(a.value)>0)||parseFloat(a.value)<s)){a.value=s;a.dataset.auto='1'}tkMsg()}
 $('flr').onchange=fillFields;$('cat').onchange=()=>{$('use').value='';fillUses()};
-$('role').onchange=()=>{st.role=$('role').value;save();fillSrc()};
+$('role').onchange=()=>{st.role=$('role').value;save();fillPer();fillUses()};
 $('area').addEventListener('input',()=>{$('area').dataset.auto='';tkMsg()});
 function core(rows){
   const G=new Map();let T=0;
@@ -414,6 +473,7 @@ $('frm').addEventListener('submit',e=>{e.preventDefault();const r=rule();if(!r)r
   if(r.a){row.t=$('typ').value||r.a[0];row.area=parseFloat($('area').value)||0}
   r.x.forEach(x=>{row[x.k]=parseFloat($('c_'+x.k).value)||0});
   row.role=$('role').value;
+  if(!perOK(st.sys||'a',row.role,row.p)){$('msg').textContent='أنظمة البلديات 2016 و2022 و2025 غير نافذة في أمانة عمّان، والبلديات قبل 2016 متاحة للمساحات المرخصة القائمة فقط.';return}
   if(row.role==='new'){const {t,s}=readTake();
     for(const k in t){const x=st.rows.find(y=>y.id==k);if(t[k]<0){$('msg').textContent='لا يمكن إدخال قيم سالبة.';return}
       if(x&&t[k]>remOf(x)+1e-9){$('msg').textContent='المحوّل من مساحة '+pl(x.p)+' ('+fmt(t[k])+') أكبر من المتبقي فيها ('+fmt(remOf(x))+' م²).';return}}
@@ -436,7 +496,7 @@ $('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تار
 
 function buildReport(){const d=document.createElement('div');d.className='rep';d.dir='rtl';d.lang='ar';
   const L=window.__last||{};const today=new Date().toLocaleDateString('en-GB');
-  d.innerHTML=`<div class="rhd"><div><h1>تقرير مواقف السيارات</h1><div class="note">حسب أنظمة أمانة عمّان الكبرى وتعديلاتها · تاريخ التقرير ${today}</div></div><div class="rtot"><b>${fmt(L.req||0)}</b>موقف مطلوب</div></div>`;
+  d.innerHTML=`<div class="rhd"><div><h1>تقرير مواقف السيارات</h1><div class="note">النظام المطبق: ${SYS[st.sys||'a']} · تاريخ التقرير ${today}</div></div><div class="rtot"><b>${fmt(L.req||0)}</b>موقف مطلوب</div></div>`;
   const add=(ttl,src)=>{const el=$(src);if(!el||!el.innerHTML.trim())return;const c=el.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
     c.querySelectorAll('button,input,label').forEach(x=>x.remove());c.querySelectorAll('table').forEach(t=>t.querySelectorAll('tr').forEach(tr=>{const l=tr.lastElementChild;if(l&&!l.textContent.trim()&&tr.closest('#tblW,.repT'))l.remove()}));
     const w=document.createElement('section');if(ttl)w.innerHTML='<h2>'+ttl+'</h2>';w.appendChild(c);d.appendChild(w);return c};
@@ -484,7 +544,7 @@ $('pdf').onclick=async()=>{const b=$('pdf'),lbl='تنزيل التقرير PDF';
   if(dl){try{await dl.save({filename:fn,data:blob});done('تم التنزيل ✓')}catch(e){done(e&&e.code==='declined'?'تم الإلغاء':'تعذّر التنزيل')}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);done('تم التنزيل ✓')}};
 window.__U=U;window.__P=P;
-if(st.role)$('role').value=st.role;
+if(st.role)$('role').value=st.role;$('sys').value=st.sys||'a';fillPer();
 fillUses();render();
 }
 </script>
