@@ -111,6 +111,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 .rep .num{text-align:end}.rep .scroll{overflow:visible!important}.rep th,.rep td{white-space:normal!important}.rep td .ex{display:block}.rep td[data-l="تاريخ النظام"]{white-space:nowrap!important}.rep table{table-layout:auto}.rep .kv{display:grid;grid-template-columns:1fr auto;gap:2px 16px}.rep .kv>*{border-bottom:1px solid #d8d8d4;padding:3px 0}
 .rep .note,.rep .ex{color:#5d5d58;font-size:11px}.rep .tag{border:1px solid #999;padding:0 6px;font-size:11px}.rep .tag.tn,.rep tr.tot td{background:#ffe600}
 .pfoot{display:none}
+.rep .rinfo{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #111110}.rep .rinfo>div{padding:5px 10px;border-bottom:1px solid #d8d8d4;border-inline-start:1px solid #d8d8d4}.rep .rinfo .wide{grid-column:1/-1}.rep .rinfo span{display:block;font-size:11px;color:#5d5d58}.rep .rinfo b{font-size:14px}
 @media print{.panel.form,.tools div,.x{display:none}.main{grid-template-columns:1fr}.pfoot{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:9pt;color:#8a8a85}body{padding-bottom:24px}}
 </style>
 </head>
@@ -123,6 +124,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 </div></header>
 
 <section class="band" style="padding-top:8px"><div class="wrap main">
+  <div class="panel" id="infoP"><h2>بيانات القطعة</h2><div class="row2" id="infoF"></div></div>
   <form class="panel form" id="frm" novalidate>
     <h2>إضافة احتساب</h2>
     <div class="f"><label for="sys">النظام المطبق</label><select id="sys"><option value="a">أمانة عمّان الكبرى</option><option value="m">البلديات (خارج أمانة عمّان)</option></select><p class="hint" id="sysH" style="margin:6px 0 0"></p></div>
@@ -519,16 +521,21 @@ $('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تار
   try{await navigator.clipboard.writeText(t);$('copy').textContent='تم النسخ ✓'}catch(e){$('copy').textContent='تعذّر النسخ'}setTimeout(()=>{$('copy').textContent='نسخ الجدول (للصق في إكسل)'},2000)};
 
 const CPR='© جميع الحقوق محفوظة للمهندس مهنا القطان';
+const INF=[['owner','اسم المالك'],['plot','رقم القطعة'],['basin','رقم الحوض'],['bname','اسم الحوض'],['region','المنطقة'],['zone','تنظيم القطعة'],['parea','مساحة القطعة (م²)']];
+function fillInfo(){const i=st.info||{};$('infoF').innerHTML=INF.map(([k,l])=>`<div class="f"${k==='owner'?' style="grid-column:1/-1"':''}><label for="inf_${k}">${l}</label><input id="inf_${k}" type="text" value="${esc(i[k]||'')}"></div>`).join('');
+  INF.forEach(([k])=>{$('inf_'+k).oninput=e=>{st.info=st.info||{};st.info[k]=e.target.value;save()}})}
+fillInfo();
 function buildReport(){const d=document.createElement('div');d.className='rep';d.dir='rtl';d.lang='ar';
   const L=window.__last||{};const today=new Date().toLocaleDateString('en-GB');
   d.innerHTML=`<div class="rhd"><div><h1>تقرير مواقف السيارات</h1><div class="note">النظام المطبق: ${SYS[st.sys||'a']} · تاريخ التقرير ${today}</div></div><div style="display:flex;gap:8px"><div class="rtot"><b>${fmt(L.req||0)}</b>موقف مطلوب</div><div class="rtot" style="background:#f0f0ec"><b${L.short>1e-9?'':' style="font-size:18px;padding:6px 0"'}>${L.short>1e-9?fmt(L.short):'لا يوجد نقص'}</b>النقص</div></div></div>`;
+  const inf=st.info||{};if(INF.some(([k])=>(inf[k]||'').trim())){const ib=document.createElement('section');ib.innerHTML='<h2>بيانات القطعة</h2><div class="rinfo">'+INF.map(([k,l])=>`<div${k==='owner'?' class="wide"':''}><span>${l}</span><b>${esc((inf[k]||'').trim())||'–'}</b></div>`).join('')+'</div>';d.appendChild(ib)}
   const add=(ttl,src)=>{const el=$(src);if(!el||!el.innerHTML.trim())return;const c=el.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
     c.querySelectorAll('button,input,label').forEach(x=>x.remove());c.querySelectorAll('table').forEach(t=>t.querySelectorAll('tr').forEach(tr=>{const l=tr.lastElementChild;if(l&&!l.textContent.trim()&&tr.closest('#tblW,.repT'))l.remove()}));
     const w=document.createElement('section');if(ttl)w.innerHTML='<h2>'+ttl+'</h2>';w.appendChild(c);d.appendChild(w);return c};
-  const k=add('الخلاصة','kv');if(k){[...k.children].forEach(x=>{if(!x.textContent.trim())x.remove()})}
   const t=$('tblW').cloneNode(true);t.removeAttribute('id');t.querySelectorAll('button').forEach(x=>{const td=x.closest('td');td&&td.remove()});t.querySelectorAll('thead tr').forEach(tr=>{const l=tr.lastElementChild;if(l&&!l.textContent.trim())l.remove()});
   const ws=document.createElement('section');ws.innerHTML='<h2>الجدول التراكمي</h2>';ws.appendChild(t);d.appendChild(ws);
   add('المواقف حسب الاستعمال وتاريخ النظام','grpW');add('','extW');
+  const k=add('الخلاصة','kv');if(k){[...k.children].forEach(x=>{if(!x.textContent.trim())x.remove()})}
   const n=document.createElement('p');n.className='note';n.textContent='المطلوب = مواقف المساحات المرخصة بعد الاستعمالات المضافة (كل فترة بمعادلة نظامها) + مواقف الاستعمال الجديد'+((window.__last||{}).mu?'، ممنوحاً تعدد استعمال: مواقف الأجزاء المرخصة بأنظمة الأمانة قبل نظام 2018 تُحسب بنسبة 80% (أنظمة البلديات بدون تخفيض). ':'. ')+(st.rnd?'كسر الموقف يُحسب موقفاً كاملاً لكل استعمال حسب النظام.':'بدون تقريب كسر الموقف.');d.appendChild(n);
   return d}
 function pdfBytes(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
