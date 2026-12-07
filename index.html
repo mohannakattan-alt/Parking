@@ -499,10 +499,7 @@ function render(){
   const ek=Object.keys(ex);
   $('extW').innerHTML=ek.length?'<h2 style="margin-top:24px">مواقف إضافية للاستعمال الجديد (لا تدخل في المجموع)</h2><div class="kv">'+ek.map(k=>`<span>${EXL[k]}</span><b>${fmt(ex[k])}</b>`).join('')+'</div>':'';
   const c=v=>isFinite(v)?fmt(v)+' <span class="ex">('+Math.ceil(v-1e-9)+')</span>':'–';
-  $('kv').innerHTML=`<span>مواقف المساحات المرخصة قبل الاستعمالات المضافة</span><b>${c(E0)}</b>
-<span>مواقف المساحات المرخصة بعد الاستعمالات المضافة</span><b>${c(E1)}</b>
-<span>مواقف الاستعمال الجديد</span><b>${c(N)}</b>
-${mu?`<span>المجموع (المرخص بعد الاستعمالات المضافة + الجديد)</span><b>${c(raw)}</b>
+  $('kv').innerHTML=`${mu?`<span>المجموع (المرخص بعد الاستعمالات المضافة + الجديد)</span><b>${c(raw)}</b>
 <span>منها مواقف الأجزاء المرخصة بأنظمة الأمانة قبل 2018</span><b>${c(preP)}</b>
 <span>تعدد الاستعمال: ناقص 20% منها</span><b>− ${fmt(cut)}</b>
 `:''}<span class="hl">عدد المواقف المطلوب حالياً${mu?' (بعد تعدد الاستعمال)':' (المرخص بعد الاستعمالات المضافة + الجديد)'}</span><b>${c(req)}</b>
