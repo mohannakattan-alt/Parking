@@ -461,7 +461,7 @@ function pkWire(){const k=st.pk;
   document.querySelectorAll('[data-pkdel]').forEach(b=>b.onclick=()=>{const [t,i]=b.dataset.pkdel.split('|');k[t].c.splice(+i,1);st.licp=k.lic.o+k.lic.c.reduce((a,y)=>a+y.n,0);save();render()})}
 function render(){
   const R=compute(),{out,A,B,C,E0,E1,N,fr,dif}=R;const raw=R.req;
-  const pre18=st.rows.some(r=>!isNew(r)&&!isM(r.p)&&(P.find(p=>p.id==r.p)||{}).pre),mu=!!st.mu&&pre18,preP=B.G.reduce((t,g)=>t+(g.ok&&!isM(g.p)&&(P.find(p=>p.id==g.p)||{}).pre?g.v:0),0),cut=mu?preP*0.2:0,req=raw-cut,paid=Math.max(0,+st.paid||0),PK=pkN(),pl0=PK.lic,pa0=PK.act,sumC=x=>x.c.reduce((t,y)=>t+(+y.n||0),0),licO=pl0.o,licC=sumC(pl0),actO=pa0.o,actC=sumC(pa0),licp=licO+licC,actT=actO+actC,dO=licO-actO,dC=licC-actC,comp=Math.max(0,dO)+Math.max(0,dC),showAct=PK.actOn||actT>0,short=req-paid-actT,need=Math.max(0,short),shT=short>1e-9?fmt(short):'لا يوجد نقص';const ex={};
+  const pre18=st.rows.some(r=>!isNew(r)&&!isM(r.p)&&(P.find(p=>p.id==r.p)||{}).pre),mu=!!st.mu&&pre18,preP=B.G.reduce((t,g)=>t+(g.ok&&!isM(g.p)&&(P.find(p=>p.id==g.p)||{}).pre?g.v:0),0),cut=mu?preP*0.2:0,req=raw-cut,paid=Math.max(0,+st.paid||0),PK=pkN(),pl0=PK.lic,pa0=PK.act,sumC=x=>x.c.reduce((t,y)=>t+(+y.n||0),0),licO=pl0.o,licC=sumC(pl0),actO=pa0.o,actC=sumC(pa0),licp=licO+licC,actT=actO+actC,dO=licO-actO,dC=licC-actC,comp=Math.max(0,dC),showAct=PK.actOn||actT>0,short=req-paid-actT,need=Math.max(0,short),shT=short>1e-9?fmt(short):'لا يوجد نقص';const ex={};
   C.G.forEach(g=>{if(!g.ok)return;const e=U[g.u][1][g.p].ext;if(e){const o=e(g);for(const k in o){if(k==='ambc')continue;const v=g.cr||o.ambc?Math.ceil(o[k]-1e-9):o[k];ex[k]=(ex[k]||0)+v}}});
   $('bigT').textContent=fmt(req);$('bigS').textContent='المرخص بعد الاستعمالات المضافة '+fmt(E1)+' + الجديد '+fmt(N)+(mu?' − 20% تعدد استعمال لمواقف الأمانة قبل 2018 ('+fmt(cut)+')':'')+(paid||showAct?' · المتوفرة '+fmt(actT)+' + المدفوع بدل '+fmt(paid)+' · النقص: '+shT:'')+(st.nopark?' · البناء مرخص أصلاً بدون مواقف':'');
   $('tblW').innerHTML=out.length?`<table class="stack"><thead><tr><th>#</th><th>النوع</th><th>تاريخ النظام</th><th>الاستعمال</th><th>الطابق</th><th class="num">المساحة م²</th><th class="num">العدد</th><th class="num">المواقف</th><th class="num">المطلوب حتى الآن</th><th></th></tr></thead><tbody>${out.map((o,i)=>{const r=o.r,cru=U[r.u]&&U[r.u][1][r.p],cn=cru&&cru.cnt?cru.cnt(r):[r.n?(r.n):'',r.n2?('أجنحة '+r.n2):''].filter(Boolean).join('، '),nw=isNew(r);
@@ -500,7 +500,7 @@ ${mu?`<span>المجموع (المرخص بعد الاستعمالات المض�
 ${showAct?`<span>عدد المواقف المتوفرة فعلياً${actT?'<br><span class="ex">'+pkTxt(pa0)+'</span>':''}</span><b>${fmt(actT)}</b>
 <span>فرق المواقف المكشوفة (المرخصة ${fmt(licO)} − المتوفرة ${fmt(actO)})</span><b>${dO>1e-9?fmt(dO):'لا يوجد'}</b>
 <span>فرق المواقف المسقوفة (المرخصة ${fmt(licC)} − المتوفرة ${fmt(actC)})</span><b>${dC>1e-9?fmt(dC):'لا يوجد'}</b>
-<span class="hl">عدد المواقف التي يتطلب استيفاء التعويض عنها (عن المرخص)</span><b>${comp>1e-9?fmt(comp):'لا يوجد'}</b>
+<span class="hl">عدد المواقف التي يتطلب استيفاء التعويض عنها (فرق المسقوفة)</span><b>${comp>1e-9?fmt(comp):'لا يوجد'}</b>
 `:''}<span>عدد المواقف المدفوع عنها بدل</span><b>${fmt(paid)}</b>
 <span class="hl">النقص الكلي (المطلوب ${fmt(req)} − (المتوفرة فعلياً ${fmt(actT)} + المدفوع بدل ${fmt(paid)}))</span><b>${short>1e-9?c(short):'لا يوجد نقص'}</b>
 ${st.nopark?`<span>مؤشر</span><b>البناء مرخص أصلاً بدون مواقف سيارات</b>
