@@ -111,7 +111,9 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 .rep .num{text-align:end}.rep .scroll{overflow:visible!important}.rep th,.rep td{white-space:normal!important}.rep td .ex{display:block}.rep td[data-l="تاريخ النظام"]{white-space:nowrap!important}.rep table{table-layout:auto}.rep .kv{display:grid;grid-template-columns:1fr auto;gap:2px 16px}.rep .kv>*{border-bottom:1px solid #d8d8d4;padding:3px 0}
 .rep .note,.rep .ex{color:#5d5d58;font-size:11px}.rep .tag{border:1px solid #999;padding:0 6px;font-size:11px}.rep .tag.tn,.rep tr.tot td{background:#ffe600}
 .pfoot{display:none}
-.pkw{max-width:640px;margin-bottom:14px}.pkp{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:8px 10px;margin:6px 0}.pkt td:first-child{font-weight:500}
+.pkw{margin-bottom:14px}
+.main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none}#infoP{grid-column:1/-1}.infg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:10px 12px}.infg .f{margin:0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.infg{grid-template-columns:1fr 1fr}}.pkp{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:8px 10px;margin:6px 0}.pkt td:first-child{font-weight:500}
 .pkb{grid-column:1/-1;border:1px solid var(--line);padding:0 10px;margin:6px 0}.pkb summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;padding:10px 0;font-weight:500}.pkb summary::marker{color:var(--mute)}.pkb[open] summary{border-bottom:1px solid var(--con)}
 .pkr{display:flex;gap:8px;align-items:center;padding:6px 0}.pkr>span{flex:0 0 7em}.pkh{padding:6px 0 0;font-size:14px}.pkr input{flex:0 0 72px;width:72px}.pkr select{flex:1 1 9em;min-width:0;width:auto}.pkr input,.pkr select{min-height:36px;padding:4px 8px;font-size:15px}.pkr .x{min-height:36px}.pkadd{margin:4px 0 10px;font-size:14px}
 .rep .rinfo{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;border-block:1.5px solid #111110;padding:4px 0}.rep .rinfo>div{padding:3px 8px;font-size:13px;line-height:1.5}.rep .rinfo span{color:#5d5d58}.rep .rinfo b{font-weight:700}
@@ -127,7 +129,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 </div></header>
 
 <section class="band" style="padding-top:8px"><div class="wrap main">
-  <div class="panel" id="infoP"><h2>بيانات القطعة</h2><div class="row2" id="infoF"></div></div>
+  <div class="panel" id="infoP"><h2>بيانات القطعة</h2><div class="infg" id="infoF"></div></div>
   <form class="panel form" id="frm" novalidate>
     <h2>إضافة احتساب</h2>
     <div class="f"><label for="sys">النظام المطبق</label><select id="sys"><option value="a">أمانة عمّان الكبرى</option><option value="m">البلديات (خارج أمانة عمّان)</option></select><p class="hint" id="sysH" style="margin:6px 0 0"></p></div>
@@ -145,6 +147,10 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
     <button class="pri" type="submit">احسب وأضف للجدول</button>
     <p class="msg" id="msg" role="alert"></p>
   </form>
+  <div class="panel" id="pkP"><h2>إدخالات مواقف السيارات</h2>
+    <div class="pkw" id="pkW"></div>
+    <div class="scroll" id="pkT"></div>
+  </div>
 
 </div></section>
 
@@ -156,11 +162,6 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
   <p class="ex" id="exNote" hidden>الصفوف الحالية أمثلة للتوضيح. اضغط «مسح الكل» وابدأ بمشروعك.</p>
 </div></section>
 
-<section class="band"><div class="wrap">
-  <h2>إدخالات مواقف السيارات</h2>
-  <div class="pkw" id="pkW"></div>
-  <div class="scroll" id="pkT"></div>
-</div></section>
 
 <section class="band"><div class="wrap sum">
   <div><h2>المواقف حسب الاستعمال وتاريخ النظام</h2><div class="scroll" id="grpW"></div>
@@ -555,7 +556,7 @@ $('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تار
 
 const CPR='© جميع الحقوق محفوظة للمهندس مهنا القطان';
 const INF=[['owner','اسم المالك'],['plot','رقم القطعة'],['basin','رقم الحوض'],['bname','اسم الحوض'],['zone','تنظيم القطعة'],['parea','مساحة القطعة (م²)'],['region','المنطقة']];
-function fillInfo(){const i=st.info||{};$('infoF').innerHTML=INF.map(([k,l])=>`<div class="f"${k==='owner'?' style="grid-column:1/-1"':''}><label for="inf_${k}">${l}</label><input id="inf_${k}" type="text" value="${esc(i[k]||'')}"></div>`).join('');
+function fillInfo(){const i=st.info||{};$('infoF').innerHTML=INF.map(([k,l])=>`<div class="f"><label for="inf_${k}">${l}</label><input id="inf_${k}" type="text" value="${esc(i[k]||'')}"></div>`).join('');
   INF.forEach(([k])=>{$('inf_'+k).oninput=e=>{st.info=st.info||{};st.info[k]=e.target.value;save()}})}
 fillInfo();
 function buildReport(){const d=document.createElement('div');d.className='rep';d.dir='rtl';d.lang='ar';
