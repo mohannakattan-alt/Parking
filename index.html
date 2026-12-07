@@ -111,9 +111,12 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 .rep .num{text-align:end}.rep .scroll{overflow:visible!important}.rep th,.rep td{white-space:normal!important}.rep td .ex{display:block}.rep td[data-l="تاريخ النظام"]{white-space:nowrap!important}.rep table{table-layout:auto}.rep .kv{display:grid;grid-template-columns:1fr auto;gap:2px 16px}.rep .kv>*{border-bottom:1px solid #d8d8d4;padding:3px 0}
 .rep .note,.rep .ex{color:#5d5d58;font-size:11px}.rep .tag{border:1px solid #999;padding:0 6px;font-size:11px}.rep .tag.tn,.rep tr.tot td{background:#ffe600}
 .pfoot{display:none}
+.pkw{margin-bottom:14px}
+.main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none}#infoP{grid-column:1/-1}.infg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:10px 12px}.infg .f{margin:0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.infg{grid-template-columns:1fr 1fr}}.pkp{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:8px 10px;margin:6px 0}.pkt td:first-child{font-weight:500}
 .pkb{grid-column:1/-1;border:1px solid var(--line);padding:0 10px;margin:6px 0}.pkb summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;padding:10px 0;font-weight:500}.pkb summary::marker{color:var(--mute)}.pkb[open] summary{border-bottom:1px solid var(--con)}
 .pkr{display:flex;gap:8px;align-items:center;padding:6px 0}.pkr>span{flex:0 0 7em}.pkh{padding:6px 0 0;font-size:14px}.pkr input{flex:0 0 72px;width:72px}.pkr select{flex:1 1 9em;min-width:0;width:auto}.pkr input,.pkr select{min-height:36px;padding:4px 8px;font-size:15px}.pkr .x{min-height:36px}.pkadd{margin:4px 0 10px;font-size:14px}
-.rep .rinfo{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #111110}.rep .rinfo>div{padding:5px 10px;border-bottom:1px solid #d8d8d4;border-inline-start:1px solid #d8d8d4}.rep .rinfo .wide{grid-column:1/-1}.rep .rinfo span{display:block;font-size:11px;color:#5d5d58}.rep .rinfo b{font-size:14px}
+.rep .rinfo{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;border-block:1.5px solid #111110;padding:4px 0}.rep .rinfo>div{padding:3px 8px;font-size:13px;line-height:1.5}.rep .rinfo span{color:#5d5d58}.rep .rinfo b{font-weight:700}
 @media print{.panel.form,.tools div,.x{display:none}.main{grid-template-columns:1fr}.pfoot{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:9pt;color:#8a8a85}body{padding-bottom:24px}}
 </style>
 </head>
@@ -126,7 +129,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 </div></header>
 
 <section class="band" style="padding-top:8px"><div class="wrap main">
-  <div class="panel" id="infoP"><h2>بيانات القطعة</h2><div class="row2" id="infoF"></div></div>
+  <div class="panel" id="infoP"><h2>بيانات القطعة</h2><div class="infg" id="infoF"></div></div>
   <form class="panel form" id="frm" novalidate>
     <h2>إضافة احتساب</h2>
     <div class="f"><label for="sys">النظام المطبق</label><select id="sys"><option value="a">أمانة عمّان الكبرى</option><option value="m">البلديات (خارج أمانة عمّان)</option></select><p class="hint" id="sysH" style="margin:6px 0 0"></p></div>
@@ -144,6 +147,10 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
     <button class="pri" type="submit">احسب وأضف للجدول</button>
     <p class="msg" id="msg" role="alert"></p>
   </form>
+  <div class="panel" id="pkP"><h2>إدخالات مواقف السيارات</h2>
+    <div class="pkw" id="pkW"></div>
+    <div class="scroll" id="pkT"></div>
+  </div>
 
 </div></section>
 
@@ -154,6 +161,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
   <p class="note">مواقف كل صف = حصته من مواقف استعماله بنفس فترة النظام، بنسبة مساحته. الشرائح (مثل نظام 2018 و2019: أول 500م² ÷100 وما زاد ÷75) تُطبق على مجموع مساحة البناء لنفس الاستعمال بنفس الفترة، ثم توزع على الطوابق بالتناسب.</p>
   <p class="ex" id="exNote" hidden>الصفوف الحالية أمثلة للتوضيح. اضغط «مسح الكل» وابدأ بمشروعك.</p>
 </div></section>
+
 
 <section class="band"><div class="wrap sum">
   <div><h2>المواقف حسب الاستعمال وتاريخ النظام</h2><div class="scroll" id="grpW"></div>
@@ -442,11 +450,12 @@ function compute(){
   const bG=new Map(F.B.G.map(g=>[g.key,g]));out.forEach(o=>{if(isNew(o.r))return;const g=bG.get(o.r.p+'|'+o.r.u),rm=o.r.area?remOf(o.r):0,ga=g?g.f+g.c+g.m:0;o.aft=g&&g.ok&&o.r.area&&o.r.t&&ga>0&&!(g.n||g.n2||g.s||g.acc)?g.raw*rm/ga:(o.r.area&&rm<=1e-9?0:o.inc)});
   return{out,...F}}
 const pkOpen={lic:false,act:false};
+const PFL=[...FL0,'القبو الأول','القبو الثاني','القبو الثالث','القبو الرابع','القبو الخامس'],PFO=[16,15,14,13,12,0,1,2,3,4,5,6,7,8,9,10,11];
 function pkN(){let k=st.pk;if(!k||!k.lic){k={lic:{o:+st.licp||0,c:[]},act:{o:0,c:[]},actOn:false};st.pk=k}
   ['lic','act'].forEach(t=>{const x=k[t]=k[t]||{o:0,c:[]};x.o=Math.max(0,+x.o||0);x.c=(x.c||[]).map(y=>({n:Math.max(0,+y.n||0),fl:y.fl==null?'':y.fl}))});return k}
-const pkTxt=x=>'مكشوفة '+fmt(x.o)+' · مسقوفة '+fmt(x.c.reduce((t,y)=>t+y.n,0))+(x.c.some(y=>y.n)?' ('+x.c.filter(y=>y.n).map(y=>(y.fl!==''&&FL0[y.fl]?FL0[y.fl]:'طابق غير محدد')+' '+fmt(y.n)).join('، ')+')':'');
+const pkTxt=x=>'مكشوفة '+fmt(x.o)+' · مسقوفة '+fmt(x.c.reduce((t,y)=>t+y.n,0))+(x.c.some(y=>y.n)?' ('+x.c.filter(y=>y.n).map(y=>(y.fl!==''&&PFL[y.fl]?PFL[y.fl]:'طابق غير محدد')+' '+fmt(y.n)).join('، ')+')':'');
 function pkBox(t,ttl,x){const cs=x.c.length?x.c:[{n:0,fl:''}],tot=x.o+x.c.reduce((a,y)=>a+y.n,0);
-  const fo=v=>'<option value="">الطابق…</option>'+FL0.map((f,i)=>`<option value="${i}"${String(v)===String(i)?' selected':''}>${f}</option>`).join('');
+  const fo=v=>'<option value="">الطابق…</option>'+PFO.map(i=>`<option value="${i}"${String(v)===String(i)?' selected':''}>${PFL[i]}</option>`).join('');
   return `<details class="pkb" data-pkt="${t}"${pkOpen[t]?' open':''}><summary><span>${ttl}</span><b>${fmt(tot)}</b></summary>
 <div class="pkr"><span>مواقف مكشوفة</span><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${x.o||''}" data-pk="${t}|o" aria-label="${ttl}: مكشوفة"></div>
 <div class="pkh">مواقف مسقوفة (العدد والطابق)</div>
@@ -496,20 +505,20 @@ ${mu?`<span>المجموع (المرخص بعد الاستعمالات المض�
 <span>منها مواقف الأجزاء المرخصة بأنظمة الأمانة قبل 2018</span><b>${c(preP)}</b>
 <span>تعدد الاستعمال: ناقص 20% منها</span><b>− ${fmt(cut)}</b>
 `:''}<span class="hl">عدد المواقف المطلوب حالياً${mu?' (بعد تعدد الاستعمال)':' (المرخص بعد الاستعمالات المضافة + الجديد)'}</span><b>${c(req)}</b>
-<span>عدد المواقف المرخصة (الموضحة على المخططات)${licp?'<br><span class="ex">'+pkTxt(pl0)+'</span>':''}</span><b>${fmt(licp)}</b>
-${showAct?`<span>عدد المواقف المتوفرة فعلياً${actT?'<br><span class="ex">'+pkTxt(pa0)+'</span>':''}</span><b>${fmt(actT)}</b>
-<span>فرق المواقف المكشوفة (المرخصة ${fmt(licO)} − المتوفرة ${fmt(actO)})</span><b>${dO>1e-9?fmt(dO):'لا يوجد'}</b>
+${showAct?`<span>فرق المواقف المكشوفة (المرخصة ${fmt(licO)} − المتوفرة ${fmt(actO)})</span><b>${dO>1e-9?fmt(dO):'لا يوجد'}</b>
 <span>فرق المواقف المسقوفة (المرخصة ${fmt(licC)} − المتوفرة ${fmt(actC)})</span><b>${dC>1e-9?fmt(dC):'لا يوجد'}</b>
 <span class="hl">عدد المواقف التي يتطلب استيفاء التعويض عنها (فرق المسقوفة)</span><b>${comp>1e-9?fmt(comp):'لا يوجد'}</b>
-`:''}<span>عدد المواقف المدفوع عنها بدل</span><b>${fmt(paid)}</b>
-<span class="hl">النقص الكلي (المطلوب ${fmt(req)} − (المتوفرة فعلياً ${fmt(actT)} + المدفوع بدل ${fmt(paid)}))</span><b>${short>1e-9?c(short):'لا يوجد نقص'}</b>
+`:''}<span class="hl">النقص الكلي (المطلوب ${fmt(req)} − (المتوفرة فعلياً ${fmt(actT)} + المدفوع بدل ${fmt(paid)}))</span><b>${short>1e-9?c(short):'لا يوجد نقص'}</b>
 ${st.nopark?`<span>مؤشر</span><b>البناء مرخص أصلاً بدون مواقف سيارات</b>
 `:''}<label for="mu" style="margin:0;align-self:center">منح تعدد استعمال: 80% من مواقف أجزاء البناء المرخصة بأنظمة الأمانة قبل نظام 2018 (لا يشمل أنظمة البلديات)${pre18?'':' <span class="ex">· غير متاح: لا توجد مساحة مرخصة بأنظمة الأمانة قبل 2018</span>'}</label><b><input id="mu" type="checkbox" ${mu?'checked':''} ${pre18?'':'disabled'} style="width:22px;min-height:22px"></b>
-${pkBox('lic','عدد المواقف المرخصة في البناء (الموضحة على المخططات)',pl0)}
-${pkBox('act','عدد المواقف المتوفرة فعلياً في المشروع',pa0)}
-<label for="paidI" style="margin:0;align-self:center">عدد المواقف المدفوع عنها بدل</label><b><input id="paidI" type="number" inputmode="numeric" min="0" step="any" value="${paid||''}" placeholder="0" style="width:90px;min-height:36px;padding:4px 8px"></b>
 <label for="noparkI" style="margin:0;align-self:center">البناء مرخص أصلاً بدون مواقف سيارات</label><b><input id="noparkI" type="checkbox" ${st.nopark?'checked':''} style="width:22px;min-height:22px"></b>
 <label for="rnd" style="margin:0;align-self:center">تقريب كسر الموقف لموقف كامل لكل استعمال (حسب النظام)</label><b><input id="rnd" type="checkbox" ${st.rnd?'checked':''} style="width:22px;min-height:22px"></b>`;
+  $('pkW').innerHTML=pkBox('lic','عدد المواقف المرخصة في البناء (الموضحة على المخططات)',pl0)+`<div class="pkp"><label for="paidI" style="margin:0">عدد المواقف المدفوع عنها بدل</label><b><input id="paidI" type="number" inputmode="numeric" min="0" step="any" value="${paid||''}" placeholder="0" style="width:90px;min-height:36px;padding:4px 8px"></b></div>`+pkBox('act','عدد المواقف المتوفرة فعلياً على الواقع',pa0);
+  const fd=x=>x.c.some(y=>y.n)?x.c.filter(y=>y.n).map(y=>(y.fl!==''&&PFL[y.fl]?PFL[y.fl]:'طابق غير محدد')+': '+fmt(y.n)).join('، '):'–';
+  $('pkT').innerHTML=`<table class="stack pkt"><thead><tr><th>البند</th><th class="num">مكشوفة</th><th class="num">مسقوفة</th><th>طوابق المواقف المسقوفة</th><th class="num">المجموع</th></tr></thead><tbody>
+<tr><td data-l="البند">مواقف السيارات المرخصة (الموضحة على المخططات)</td><td class="num" data-l="مكشوفة">${fmt(licO)}</td><td class="num" data-l="مسقوفة">${fmt(licC)}</td><td data-l="الطوابق">${fd(pl0)}</td><td class="num cum" data-l="المجموع">${fmt(licp)}</td></tr>
+<tr><td data-l="البند">مواقف السيارات المدفوع عنها بدل</td><td class="num" data-l="مكشوفة">–</td><td class="num" data-l="مسقوفة">–</td><td data-l="الطوابق">–</td><td class="num cum" data-l="المجموع">${fmt(paid)}</td></tr>
+<tr><td data-l="البند">مواقف السيارات الموجودة فعلياً على الواقع</td><td class="num" data-l="مكشوفة">${fmt(actO)}</td><td class="num" data-l="مسقوفة">${fmt(actC)}</td><td data-l="الطوابق">${fd(pa0)}</td><td class="num cum" data-l="المجموع">${fmt(actT)}</td></tr></tbody></table>`;
   $('rnd').onchange=e=>{st.rnd=e.target.checked;save();render()};
   $('mu').onchange=e=>{st.mu=e.target.checked;save();render()};
   pkWire();
@@ -546,20 +555,20 @@ $('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تار
   try{await navigator.clipboard.writeText(t);$('copy').textContent='تم النسخ ✓'}catch(e){$('copy').textContent='تعذّر النسخ'}setTimeout(()=>{$('copy').textContent='نسخ الجدول (للصق في إكسل)'},2000)};
 
 const CPR='© جميع الحقوق محفوظة للمهندس مهنا القطان';
-const INF=[['owner','اسم المالك'],['plot','رقم القطعة'],['basin','رقم الحوض'],['bname','اسم الحوض'],['region','المنطقة'],['zone','تنظيم القطعة'],['parea','مساحة القطعة (م²)']];
-function fillInfo(){const i=st.info||{};$('infoF').innerHTML=INF.map(([k,l])=>`<div class="f"${k==='owner'?' style="grid-column:1/-1"':''}><label for="inf_${k}">${l}</label><input id="inf_${k}" type="text" value="${esc(i[k]||'')}"></div>`).join('');
+const INF=[['owner','اسم المالك'],['plot','رقم القطعة'],['basin','رقم الحوض'],['bname','اسم الحوض'],['zone','تنظيم القطعة'],['parea','مساحة القطعة (م²)'],['region','المنطقة']];
+function fillInfo(){const i=st.info||{};$('infoF').innerHTML=INF.map(([k,l])=>`<div class="f"><label for="inf_${k}">${l}</label><input id="inf_${k}" type="text" value="${esc(i[k]||'')}"></div>`).join('');
   INF.forEach(([k])=>{$('inf_'+k).oninput=e=>{st.info=st.info||{};st.info[k]=e.target.value;save()}})}
 fillInfo();
 function buildReport(){const d=document.createElement('div');d.className='rep';d.dir='rtl';d.lang='ar';
   const L=window.__last||{};const today=new Date().toLocaleDateString('en-GB');
   d.innerHTML=`<div class="rhd"><div><h1>تقرير مواقف السيارات</h1><div class="note">النظام المطبق: ${SYS[st.sys||'a']} · تاريخ التقرير ${today}</div></div><div style="display:flex;gap:8px"><div class="rtot"><b>${fmt(L.req||0)}</b>موقف مطلوب</div><div class="rtot" style="background:#f0f0ec"><b${L.short>1e-9?'':' style="font-size:18px;padding:6px 0"'}>${L.short>1e-9?fmt(L.short):'لا يوجد نقص'}</b>النقص</div></div></div>`;
-  const inf=st.info||{};if(INF.some(([k])=>(inf[k]||'').trim())){const ib=document.createElement('section');ib.innerHTML='<h2>بيانات القطعة</h2><div class="rinfo">'+INF.map(([k,l])=>`<div${k==='owner'?' class="wide"':''}><span>${l}</span><b>${esc((inf[k]||'').trim())||'–'}</b></div>`).join('')+'</div>';d.appendChild(ib)}
+  const inf=st.info||{};if(INF.some(([k])=>(inf[k]||'').trim())){const ib=document.createElement('section');ib.innerHTML='<div class="rinfo">'+INF.map(([k,l])=>`<div><span>${l}:</span> <b>${esc((inf[k]||'').trim())||'–'}</b></div>`).join('')+'</div>';d.appendChild(ib)}
   const add=(ttl,src)=>{const el=$(src);if(!el||!el.innerHTML.trim())return;const c=el.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
     c.querySelectorAll('button,input,label,details').forEach(x=>x.remove());c.querySelectorAll('table').forEach(t=>t.querySelectorAll('tr').forEach(tr=>{const l=tr.lastElementChild;if(l&&!l.textContent.trim()&&tr.closest('#tblW,.repT'))l.remove()}));
     const w=document.createElement('section');if(ttl)w.innerHTML='<h2>'+ttl+'</h2>';w.appendChild(c);d.appendChild(w);return c};
   const t=$('tblW').cloneNode(true);t.removeAttribute('id');t.querySelectorAll('button').forEach(x=>{const td=x.closest('td');td&&td.remove()});t.querySelectorAll('thead tr').forEach(tr=>{const l=tr.lastElementChild;if(l&&!l.textContent.trim())l.remove()});
   const ws=document.createElement('section');ws.innerHTML='<h2>الجدول التراكمي</h2>';ws.appendChild(t);d.appendChild(ws);
-  add('المواقف حسب الاستعمال وتاريخ النظام','grpW');add('','extW');
+  add('إدخالات مواقف السيارات','pkT');add('المواقف حسب الاستعمال وتاريخ النظام','grpW');add('','extW');
   const k=add('الخلاصة','kv');if(k){[...k.children].forEach(x=>{if(!x.textContent.trim())x.remove()})}
   const n=document.createElement('p');n.className='note';n.textContent='المطلوب = مواقف المساحات المرخصة بعد الاستعمالات المضافة (كل فترة بمعادلة نظامها) + مواقف الاستعمال الجديد'+((window.__last||{}).mu?'، ممنوحاً تعدد استعمال: مواقف الأجزاء المرخصة بأنظمة الأمانة قبل نظام 2018 تُحسب بنسبة 80% (أنظمة البلديات بدون تخفيض). ':'. ')+(st.rnd?'كسر الموقف يُحسب موقفاً كاملاً لكل استعمال حسب النظام.':'بدون تقريب كسر الموقف.');d.appendChild(n);
   return d}
