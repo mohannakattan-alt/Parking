@@ -114,7 +114,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 .pkw{max-width:640px;margin-bottom:14px}.pkp{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:8px 10px;margin:6px 0}.pkt td:first-child{font-weight:500}
 .pkb{grid-column:1/-1;border:1px solid var(--line);padding:0 10px;margin:6px 0}.pkb summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;padding:10px 0;font-weight:500}.pkb summary::marker{color:var(--mute)}.pkb[open] summary{border-bottom:1px solid var(--con)}
 .pkr{display:flex;gap:8px;align-items:center;padding:6px 0}.pkr>span{flex:0 0 7em}.pkh{padding:6px 0 0;font-size:14px}.pkr input{flex:0 0 72px;width:72px}.pkr select{flex:1 1 9em;min-width:0;width:auto}.pkr input,.pkr select{min-height:36px;padding:4px 8px;font-size:15px}.pkr .x{min-height:36px}.pkadd{margin:4px 0 10px;font-size:14px}
-.rep .rinfo{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111110}.rep .rinfo>div{padding:5px 10px;border-bottom:1px solid #d8d8d4;border-inline-start:1px solid #d8d8d4}.rep .rinfo .wide{grid-column:1/-1}.rep .rinfo span{display:block;font-size:11px;color:#5d5d58}.rep .rinfo b{font-size:14px}
+.rep .rinfo{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;border-block:1.5px solid #111110;padding:4px 0}.rep .rinfo>div{padding:3px 8px;font-size:13px;line-height:1.5}.rep .rinfo span{color:#5d5d58}.rep .rinfo b{font-weight:700}
 @media print{.panel.form,.tools div,.x{display:none}.main{grid-template-columns:1fr}.pfoot{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:9pt;color:#8a8a85}body{padding-bottom:24px}}
 </style>
 </head>
@@ -554,14 +554,14 @@ $('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تار
   try{await navigator.clipboard.writeText(t);$('copy').textContent='تم النسخ ✓'}catch(e){$('copy').textContent='تعذّر النسخ'}setTimeout(()=>{$('copy').textContent='نسخ الجدول (للصق في إكسل)'},2000)};
 
 const CPR='© جميع الحقوق محفوظة للمهندس مهنا القطان';
-const INF=[['owner','اسم المالك'],['plot','رقم القطعة'],['region','المنطقة'],['basin','رقم الحوض'],['bname','اسم الحوض'],['zone','تنظيم القطعة'],['parea','مساحة القطعة (م²)']];
+const INF=[['owner','اسم المالك'],['plot','رقم القطعة'],['basin','رقم الحوض'],['bname','اسم الحوض'],['zone','تنظيم القطعة'],['parea','مساحة القطعة (م²)'],['region','المنطقة']];
 function fillInfo(){const i=st.info||{};$('infoF').innerHTML=INF.map(([k,l])=>`<div class="f"${k==='owner'?' style="grid-column:1/-1"':''}><label for="inf_${k}">${l}</label><input id="inf_${k}" type="text" value="${esc(i[k]||'')}"></div>`).join('');
   INF.forEach(([k])=>{$('inf_'+k).oninput=e=>{st.info=st.info||{};st.info[k]=e.target.value;save()}})}
 fillInfo();
 function buildReport(){const d=document.createElement('div');d.className='rep';d.dir='rtl';d.lang='ar';
   const L=window.__last||{};const today=new Date().toLocaleDateString('en-GB');
   d.innerHTML=`<div class="rhd"><div><h1>تقرير مواقف السيارات</h1><div class="note">النظام المطبق: ${SYS[st.sys||'a']} · تاريخ التقرير ${today}</div></div><div style="display:flex;gap:8px"><div class="rtot"><b>${fmt(L.req||0)}</b>موقف مطلوب</div><div class="rtot" style="background:#f0f0ec"><b${L.short>1e-9?'':' style="font-size:18px;padding:6px 0"'}>${L.short>1e-9?fmt(L.short):'لا يوجد نقص'}</b>النقص</div></div></div>`;
-  const inf=st.info||{};if(INF.some(([k])=>(inf[k]||'').trim())){const ib=document.createElement('section');ib.innerHTML='<h2>بيانات القطعة</h2><div class="rinfo">'+INF.map(([k,l])=>`<div${k==='owner'?' class="wide"':''}><span>${l}</span><b>${esc((inf[k]||'').trim())||'–'}</b></div>`).join('')+'</div>';d.appendChild(ib)}
+  const inf=st.info||{};if(INF.some(([k])=>(inf[k]||'').trim())){const ib=document.createElement('section');ib.innerHTML='<div class="rinfo">'+INF.map(([k,l])=>`<div><span>${l}:</span> <b>${esc((inf[k]||'').trim())||'–'}</b></div>`).join('')+'</div>';d.appendChild(ib)}
   const add=(ttl,src)=>{const el=$(src);if(!el||!el.innerHTML.trim())return;const c=el.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
     c.querySelectorAll('button,input,label,details').forEach(x=>x.remove());c.querySelectorAll('table').forEach(t=>t.querySelectorAll('tr').forEach(tr=>{const l=tr.lastElementChild;if(l&&!l.textContent.trim()&&tr.closest('#tblW,.repT'))l.remove()}));
     const w=document.createElement('section');if(ttl)w.innerHTML='<h2>'+ttl+'</h2>';w.appendChild(c);d.appendChild(w);return c};
