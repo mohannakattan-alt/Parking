@@ -111,7 +111,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 .rep .num{text-align:end}.rep .scroll{overflow:visible!important}.rep th,.rep td{white-space:normal!important}.rep td .ex{display:block}.rep td[data-l="تاريخ النظام"]{white-space:nowrap!important}.rep table{table-layout:auto}.rep .kv{display:grid;grid-template-columns:1fr auto;gap:2px 16px}.rep .kv>*{border-bottom:1px solid #d8d8d4;padding:3px 0}
 .rep .note,.rep .ex{color:#5d5d58;font-size:11px}.rep .tag{border:1px solid #999;padding:0 6px;font-size:11px}.rep .tag.tn,.rep tr.tot td{background:#ffe600}
 .pfoot{display:none}
-.pkw{margin-bottom:14px}
+.pkw{margin-bottom:14px}.pkhint{color:var(--mute);font-weight:400;font-size:13px}.pke{font-size:13px;padding:2px 6px;min-height:28px;color:var(--ink);text-decoration:underline}
 .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none}#infoP{grid-column:1/-1}#frm,#pkP{align-self:stretch}.infg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:10px 12px}.infg .f{margin:0}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.infg{grid-template-columns:1fr 1fr}}.pkp{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:8px 10px;margin:6px 0}.pkt td:first-child{font-weight:500}
 .pkb{grid-column:1/-1;border:1px solid var(--line);padding:0 10px;margin:6px 0}.pkb summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;padding:10px 0;font-weight:500}.pkb summary::marker{color:var(--mute)}.pkb[open] summary{border-bottom:1px solid var(--con)}
@@ -457,7 +457,7 @@ function pkN(){let k=st.pk;if(!k||!k.lic){k={lic:{o:+st.licp||0,c:[]},act:{o:0,c
 const pkTxt=x=>'مكشوفة '+fmt(x.o)+' · مسقوفة '+fmt(x.c.reduce((t,y)=>t+y.n,0))+(x.c.some(y=>y.n)?' ('+x.c.filter(y=>y.n).map(y=>(y.fl!==''&&PFL[y.fl]?PFL[y.fl]:'طابق غير محدد')+' '+fmt(y.n)).join('، ')+')':'');
 function pkBox(t,ttl,x){const cs=x.c.length?x.c:[{n:0,fl:''}],tot=x.o+x.c.reduce((a,y)=>a+y.n,0);
   const fo=v=>'<option value="">الطابق…</option>'+PFO.map(i=>`<option value="${i}"${String(v)===String(i)?' selected':''}>${PFL[i]}</option>`).join('');
-  return `<details class="pkb" data-pkt="${t}"${pkOpen[t]?' open':''}><summary><span>${ttl}</span><b>${fmt(tot)}</b></summary>
+  return `<details class="pkb" data-pkt="${t}"${pkOpen[t]?' open':''}><summary><span>${ttl}<br><small class="pkhint">✎ اضغط هنا للإدخال أو التعديل</small></span><b>${fmt(tot)}</b></summary>
 <div class="pkr"><span>مواقف مكشوفة</span><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${x.o||''}" data-pk="${t}|o" aria-label="${ttl}: مكشوفة"></div>
 <div class="pkh">مواقف مسقوفة (العدد والطابق)</div>
 ${cs.map((y,i)=>`<div class="pkr"><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${y.n||''}" data-pk="${t}|c|${i}|n" aria-label="${ttl}: مسقوفة"><select data-pk="${t}|c|${i}|fl" aria-label="طابق المواقف المسقوفة">${fo(y.fl)}</select>${i?`<button type="button" class="x" data-pkdel="${t}|${i}" aria-label="حذف">✕</button>`:''}</div>`).join('')}
@@ -514,9 +514,10 @@ ${st.nopark?`<span>مؤشر</span><b>البناء مرخص أصلاً بدون �
   $('pkW').innerHTML=pkBox('lic','عدد المواقف المرخصة في البناء (الموضحة على المخططات)',pl0)+`<div class="pkp"><label for="paidI" style="margin:0">عدد المواقف المدفوع عنها بدل</label><b><input id="paidI" type="number" inputmode="numeric" min="0" step="any" value="${paid||''}" placeholder="0" style="width:90px;min-height:36px;padding:4px 8px"></b></div>`+pkBox('act','عدد المواقف المتوفرة فعلياً على الواقع',pa0);
   const fd=x=>x.c.some(y=>y.n)?x.c.filter(y=>y.n).map(y=>(y.fl!==''&&PFL[y.fl]?PFL[y.fl]:'طابق غير محدد')+': '+fmt(y.n)).join('، '):'–';
   $('pkT').innerHTML=`<table class="stack pkt"><thead><tr><th>البند</th><th class="num">مكشوفة</th><th class="num">مسقوفة</th><th>طوابق المواقف المسقوفة</th><th class="num">المجموع</th></tr></thead><tbody>
-<tr><td data-l="البند">مواقف السيارات المرخصة (الموضحة على المخططات)</td><td class="num" data-l="مكشوفة">${fmt(licO)}</td><td class="num" data-l="مسقوفة">${fmt(licC)}</td><td data-l="الطوابق">${fd(pl0)}</td><td class="num cum" data-l="المجموع">${fmt(licp)}</td></tr>
-<tr><td data-l="البند">مواقف السيارات المدفوع عنها بدل</td><td class="num" data-l="مكشوفة">–</td><td class="num" data-l="مسقوفة">–</td><td data-l="الطوابق">–</td><td class="num cum" data-l="المجموع">${fmt(paid)}</td></tr>
-<tr><td data-l="البند">مواقف السيارات الموجودة فعلياً على الواقع</td><td class="num" data-l="مكشوفة">${fmt(actO)}</td><td class="num" data-l="مسقوفة">${fmt(actC)}</td><td data-l="الطوابق">${fd(pa0)}</td><td class="num cum" data-l="المجموع">${fmt(actT)}</td></tr></tbody></table>`;
+<tr><td data-l="البند">مواقف السيارات المرخصة (الموضحة على المخططات) <button type="button" class="x pke" data-pkedit="lic">✎ تعديل</button></td><td class="num" data-l="مكشوفة">${fmt(licO)}</td><td class="num" data-l="مسقوفة">${fmt(licC)}</td><td data-l="الطوابق">${fd(pl0)}</td><td class="num cum" data-l="المجموع">${fmt(licp)}</td></tr>
+<tr><td data-l="البند">مواقف السيارات المدفوع عنها بدل <button type="button" class="x pke" data-pkedit="paid">✎ تعديل</button></td><td class="num" data-l="مكشوفة">–</td><td class="num" data-l="مسقوفة">–</td><td data-l="الطوابق">–</td><td class="num cum" data-l="المجموع">${fmt(paid)}</td></tr>
+<tr><td data-l="البند">مواقف السيارات الموجودة فعلياً على الواقع <button type="button" class="x pke" data-pkedit="act">✎ تعديل</button></td><td class="num" data-l="مكشوفة">${fmt(actO)}</td><td class="num" data-l="مسقوفة">${fmt(actC)}</td><td data-l="الطوابق">${fd(pa0)}</td><td class="num cum" data-l="المجموع">${fmt(actT)}</td></tr></tbody></table>`;
+  document.querySelectorAll('[data-pkedit]').forEach(b=>b.onclick=()=>{const t=b.dataset.pkedit;let f;if(t==='paid')f=$('paidI');else{const d=document.querySelector('details[data-pkt='+t+']');d.open=true;pkOpen[t]=true;f=d.querySelector('input')}f.scrollIntoView({block:'center'});f.focus();f.select&&f.select()});
   $('rnd').onchange=e=>{st.rnd=e.target.checked;save();render()};
   $('mu').onchange=e=>{st.mu=e.target.checked;save();render()};
   pkWire();
