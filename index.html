@@ -118,6 +118,8 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 .pkr{display:flex;gap:8px;align-items:center;padding:6px 0}.pkr>span{flex:0 0 7em}.pkh{padding:6px 0 0;font-size:14px}.pkr input{flex:0 0 72px;width:72px}.pkr select{flex:1 1 9em;min-width:0;width:auto}.pkr input,.pkr select{min-height:36px;padding:4px 8px;font-size:15px}.pkr .x{min-height:36px}.pkadd{margin:4px 0 10px;font-size:14px}
 .rep .rinfo{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;border-block:1.5px solid #111110;padding:4px 0}.rep .rinfo>div{padding:3px 8px;font-size:13px;line-height:1.5}.rep .rinfo span{color:#5d5d58}.rep .rinfo b{font-weight:700}
 @media print{.panel.form,.tools div,.x{display:none}.main{grid-template-columns:1fr}.pfoot{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:9pt;color:#8a8a85}body{padding-bottom:24px}}
+.prjh{margin-bottom:10px}.prjh h2{margin:0}#prjS{margin:0 0 10px}#prjS.dirty{color:#a33a00;font-weight:500}
+.rcb .rcr{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--con)}.rcb .rcr:last-of-type{border-bottom:0}.rcb .rcn{flex:1 1 auto;min-width:0}.rcb .rcn .ex{display:block}.rcb .rcr button{min-height:36px;padding:4px 12px}.rcb .rcr.cur .rcn{font-weight:700}.rcb .rcr.cur .rcn .ex{font-weight:400}
 </style>
 </head>
 <body>
@@ -129,7 +131,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 </div></header>
 
 <section class="band" style="padding-top:8px"><div class="wrap main">
-  <div class="panel" id="infoP"><h2>بيانات القطعة</h2><div class="infg" id="infoF"></div></div>
+  <div class="panel" id="infoP"><div class="tools prjh"><h2>بيانات القطعة</h2><div><button type="button" id="prjSv">حفظ المشروع (ملف)</button><button type="button" id="prjOp">فتح مشروع</button><button type="button" id="prjNw">مشروع جديد</button><input type="file" id="prjF" accept=".json,application/json" hidden></div></div><p class="hint" id="prjS" aria-live="polite"></p><div id="rcW"></div><div class="infg" id="infoF"></div></div>
   <form class="panel form" id="frm" novalidate>
     <h2>إضافة احتساب</h2>
     <div class="f"><label for="sys">النظام المطبق</label><select id="sys"><option value="a">أمانة عمّان الكبرى</option><option value="m">البلديات (خارج أمانة عمّان)</option></select><p class="hint" id="sysH" style="margin:6px 0 0"></p></div>
@@ -376,7 +378,7 @@ try{const s=JSON.parse(localStorage.getItem('parkcalc.v2'));if(s&&Array.isArray(
 if(!st.rows.length&&!localStorage_seen()){st.rows=SAMPLE.map((r,i)=>({id:i+1,...r}));st.sample=true}
 function localStorage_seen(){try{return localStorage.getItem('parkcalc.seen')==='1'}catch(e){return false}}
 nid=Math.max(0,...st.rows.map(r=>r.id))+1;
-const save=()=>{try{localStorage.setItem('parkcalc.v2',JSON.stringify(st));localStorage.setItem('parkcalc.seen','1')}catch(e){}};
+const save=()=>{try{localStorage.setItem('parkcalc.v2',JSON.stringify(st));localStorage.setItem('parkcalc.seen','1')}catch(e){};if(typeof rcSoon==='function')rcSoon()};
 
 function fillPer(){const sys=st.sys||'a',role=$('role').value,cur=$('per').value;
   const ps=P.filter(p=>perOK(sys,role,p.id));
@@ -547,7 +549,7 @@ $('frm').addEventListener('submit',e=>{e.preventDefault();const r=rule();if(!r)r
 document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=+b.dataset.del;if(!st.rows.some(r=>r.id===id))return;last=JSON.parse(JSON.stringify(st.rows));st.rows=st.rows.filter(r=>r.id!==id);st.rows.forEach(r=>{if(r.take&&r.take[id]!=null){delete r.take[id]}});$('undo').hidden=false;save();render();fillSrc()});
 $('undo').onclick=()=>{if(!last)return;st.rows=last;last=null;$('undo').hidden=true;save();render();fillSrc()};
 let armed=0;$('clr').onclick=()=>{if(!armed){armed=1;$('clr').textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{armed=0;$('clr').textContent='مسح الكل'},3000);return}
-  armed=0;$('clr').textContent='مسح الكل';st.rows=[];st.paid=0;st.licp=0;st.pk=null;st.nopark=false;st.mu=false;st.sample=false;last=null;$('undo').hidden=true;save();render();fillSrc()};
+  armed=0;$('clr').textContent='مسح الكل';st.rows=[];st.paid=0;st.licp=0;st.pk=null;st.nopark=false;st.mu=false;st.sample=false;st.pid=null;last=null;$('undo').hidden=true;save();render();fillSrc()};
 $('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تاريخ النظام','الاستعمال','الطابق','نوع المساحة','المساحة','المحوّل منه / من','العدد','المواقف','المطلوب حتى الآن'].join('\t'),...R.out.map((o,i)=>[i+1,isNew(o.r)?'جديد':'مرخص',pl(o.r.p),U[o.r.u][0],FL[o.r.fl],o.r.t?AT[o.r.t]:'',o.r.area||'',isNew(o.r)?takeTxt(o.r):(o.r.area?fmt(o.r.area-remOf(o.r)):''),o.r.n||'',isFinite(o.inc)?o.inc.toFixed(2):'خطأ',o.s.rdif.toFixed(2)].join('\t')),
   ['','','','','','','','','','مواقف قبل الاستعمالات المضافة',R.E0.toFixed(2)].join('\t'),['','','','','','','','','','مواقف بعد الاستعمالات المضافة',R.E1.toFixed(2)].join('\t'),['','','','','','','','','','مواقف الجديد',R.N.toFixed(2)].join('\t'),['','','','','','','','','','المطلوب حالياً',R.req.toFixed(2)].join('\t')].join('\n');
   try{await navigator.clipboard.writeText(t);$('copy').textContent='تم النسخ ✓'}catch(e){$('copy').textContent='تعذّر النسخ'}setTimeout(()=>{$('copy').textContent='نسخ الجدول (للصق في إكسل)'},2000)};
@@ -557,6 +559,58 @@ const INF=[['owner','اسم المالك'],['plot','رقم القطعة'],['basi
 function fillInfo(){const i=st.info||{};$('infoF').innerHTML=INF.map(([k,l])=>`<div class="f"><label for="inf_${k}">${l}</label><input id="inf_${k}" type="text" value="${esc(i[k]||'')}"></div>`).join('');
   INF.forEach(([k])=>{$('inf_'+k).oninput=e=>{st.info=st.info||{};st.info[k]=e.target.value;save()}})}
 fillInfo();
+/* ---- project files: save / open / recent ---- */
+const RK='parkcalc.recent',FK='parkcalc.files';let rcOpen=false,rcT=null,rcArm=null,nwArm=0;
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const rcGet=()=>{const a=lsGet(RK,[]);return Array.isArray(a)?a.filter(x=>x&&x.pid&&x.st&&Array.isArray(x.st.rows)):[]};
+const rcFiles=()=>{const m=lsGet(FK,{});return m&&typeof m==='object'?m:{}};
+function rcSet(a){a=a.slice(0,15);const m=rcFiles(),k={};a.forEach(x=>{if(m[x.pid])k[x.pid]=m[x.pid]});
+  while(a.length&&!lsSet(RK,a))a.pop();lsSet(FK,k)}
+const newPid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function prjName(){const i=st.info||{},g=k=>String(i[k]||'').trim(),p=[];
+  if(g('owner'))p.push(g('owner'));if(g('plot'))p.push('قطعة '+g('plot'));
+  const b=[g('basin'),g('bname')].filter(Boolean).join(' ');if(b)p.push('حوض '+b);return p.join(' · ')||'مشروع بدون اسم'}
+const pad=n=>String(n).padStart(2,'0');
+const dtx=t=>{const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function fileName(){const i=st.info||{},g=k=>String(i[k]||'').trim(),p=['مواقف'];
+  if(g('plot'))p.push('قطعة',g('plot'));if(g('basin')||g('bname'))p.push('حوض',g('basin'),g('bname'));if(p.length===1&&g('owner'))p.push(g('owner'));
+  const d=new Date();p.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));
+  return p.filter(Boolean).join('-').replace(/[\\/:*?"<>|#%\s]+/g,'-').replace(/-+/g,'-').slice(0,120)+'.json'}
+function rcPut(){if(!st.pid)return;const a=rcGet().filter(x=>x.pid!==st.pid);
+  a.unshift({pid:st.pid,name:prjName(),t:Date.now(),st:JSON.parse(JSON.stringify(st))});rcSet(a)}
+function rcSoon(){if(!st.pid&&st.rows.length&&!st.sample){st.pid=newPid();try{localStorage.setItem('parkcalc.v2',JSON.stringify(st))}catch(e){}}
+  clearTimeout(rcT);rcT=setTimeout(()=>{rcPut();rcDraw()},350)}
+function prjStat(){const el=$('prjS'),f=st.pid&&rcFiles()[st.pid];el.classList.remove('dirty');
+  if(f&&f.s===JSON.stringify(st)){el.textContent='محفوظ في الملف: '+f.fn;return}
+  if(f){el.classList.add('dirty');el.textContent='يوجد تعديلات لم تُحفظ في الملف «'+f.fn+'». اضغط «حفظ المشروع» لتنزيل نسخة محدّثة.';return}
+  el.textContent=st.rows.length&&!st.sample?'المشروع غير محفوظ في ملف بعد. اضغط «حفظ المشروع» لتنزيله على جهازك.':'احفظ كل مشروع في ملف على جهازك، وافتحه لاحقاً لتكمل التعديل عليه.'}
+function rcDraw(){prjStat();const a=rcGet(),w=$('rcW'),fm=rcFiles();if(!a.length){w.innerHTML='';return}
+  w.innerHTML=`<details class="pkb rcb"${rcOpen?' open':''}><summary><span>المشاريع الأخيرة على هذا الجهاز</span><b>${a.length}</b></summary>${a.map(x=>{const cur=x.pid===st.pid,id=esc(x.pid);
+    return `<div class="rcr${cur?' cur':''}"><span class="rcn">${esc(x.name||'مشروع بدون اسم')}<span class="ex">آخر تعديل ${dtx(x.t)} · ${x.st.rows.length} صف · ${fm[x.pid]?'الملف: '+esc(fm[x.pid].fn):'غير محفوظ في ملف'}</span></span>${cur?'<span class="ex">المفتوح حالياً</span>':`<button type="button" data-rco="${id}">فتح</button><button type="button" class="x" data-rcd="${id}" aria-label="إزالة من القائمة">${rcArm===x.pid?'تأكيد الإزالة':'✕'}</button>`}</div>`}).join('')}
+<p class="note" style="margin:8px 0">هذه القائمة محفوظة في هذا المتصفح فقط، وتُمسح إذا مُسحت بيانات المتصفح. ملف المشروع هو النسخة الأساسية.</p></details>`;
+  w.querySelector('details').ontoggle=e=>{rcOpen=e.target.open}}
+function loadSt(s){st=JSON.parse(JSON.stringify(s));st.rows.forEach(r=>{if(r.p===7)r.p=6});if(st.rnd==null)st.rnd=true;
+  last=null;$('undo').hidden=true;nid=Math.max(0,...st.rows.map(r=>r.id))+1;
+  if(st.role)$('role').value=st.role;$('sys').value=st.sys||'a';fillPer();fillUses();fillInfo();render();fillSrc()}
+function markFile(fn){const m=rcFiles();m[st.pid]={fn,s:JSON.stringify(st)};lsSet(FK,m)}
+$('prjSv').onclick=async()=>{const b=$('prjSv'),lbl=b.textContent;if(!st.pid)st.pid=newPid();st.sample=false;save();
+  const fn=fileName(),blob=new Blob([JSON.stringify({app:'parkcalc',v:1,saved:new Date().toISOString(),name:prjName(),st},null,1)],{type:'application/json'});
+  const done=(m,ok)=>{if(ok){markFile(fn);rcPut();rcDraw()}b.textContent=m;setTimeout(()=>{b.textContent=lbl},2500)};
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:fn,data:blob});done('تم الحفظ ✓',1)}catch(e){done(e&&e.code==='declined'?'تم الإلغاء':'تعذّر الحفظ')}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);done('تم الحفظ ✓',1)}};
+$('prjOp').onclick=()=>$('prjF').click();
+$('prjF').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch(x){}
+  const s=o&&o.app==='parkcalc'&&o.st?o.st:(o&&Array.isArray(o.rows)?o:null);
+  if(!s||!Array.isArray(s.rows)){$('prjS').classList.add('dirty');$('prjS').textContent='تعذّر فتح «'+f.name+'»: ليس ملف مشروع من حاسبة المواقف.';return}
+  if(st.pid)rcPut();if(!s.pid)s.pid=newPid();loadSt(s);markFile(f.name);save();rcPut();rcDraw()};
+$('prjNw').onclick=()=>{const b=$('prjNw');if(!nwArm){nwArm=1;b.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{nwArm=0;b.textContent='مشروع جديد'},3000);return}
+  nwArm=0;b.textContent='مشروع جديد';if(st.pid)rcPut();loadSt({rows:[],lic:0,paid:0,fut:0,sample:false,rnd:st.rnd!==false,sys:st.sys||'a',role:st.role,info:{}});st.pid=null;save();rcDraw()};
+document.addEventListener('click',e=>{const o=e.target.closest('[data-rco]'),d=e.target.closest('[data-rcd]');
+  if(o){const x=rcGet().find(x=>x.pid===o.dataset.rco);if(!x)return;if(st.pid)rcPut();loadSt(x.st);save();rcPut();rcDraw();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(d){const id=d.dataset.rcd;if(rcArm!==id){rcArm=id;rcDraw();setTimeout(()=>{if(rcArm===id){rcArm=null;rcDraw()}},3000);return}
+    rcArm=null;rcSet(rcGet().filter(x=>x.pid!==id));rcDraw()}});
 function buildReport(){const d=document.createElement('div');d.className='rep';d.dir='rtl';d.lang='ar';
   const L=window.__last||{};const today=new Date().toLocaleDateString('en-GB');
   d.innerHTML=`<div class="rhd"><div><h1>تقرير مواقف السيارات</h1><div class="note">النظام المطبق: ${SYS[st.sys||'a']} · تاريخ التقرير ${today}</div></div><div style="display:flex;gap:8px"><div class="rtot"><b>${fmt(L.req||0)}</b>موقف مطلوب</div><div class="rtot" style="background:#f0f0ec"><b${L.short>1e-9?'':' style="font-size:18px;padding:6px 0"'}>${L.short>1e-9?fmt(L.short):'لا يوجد نقص'}</b>النقص</div></div></div>`;
@@ -609,7 +663,7 @@ $('pdf').onclick=async()=>{const b=$('pdf'),lbl='تنزيل التقرير PDF';
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);done('تم التنزيل ✓')}};
 window.__U=U;window.__P=P;
 if(st.role)$('role').value=st.role;$('sys').value=st.sys||'a';fillPer();
-fillUses();render();
+fillUses();render();rcDraw();
 }
 </script>
 <div class="pfoot" dir="rtl">© جميع الحقوق محفوظة للمهندس مهنا القطان</div>
