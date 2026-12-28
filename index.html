@@ -671,5 +671,13 @@ fillUses();render();rcDraw();
 </script>
 <div class="pfoot" dir="rtl">© جميع الحقوق محفوظة للمهندس مهنا القطان</div>
 <script data-goatcounter="https://parking-amman.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function(){var u='https://parking-amman.goatcounter.com/counter/TOTAL.json';
+  fetch(u).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.count)return;
+    var s=document.querySelector('header .sub');if(!s)return;var p=document.createElement('p');
+    p.className='sub vcount';p.style.cssText='margin-top:4px;font-size:13px;opacity:.75';p.textContent='عدد زيارات الموقع: '+d.count;
+    s.parentNode.insertBefore(p,s.nextSibling)}).catch(function(){})})();
+</script>
+<style>@media print{.vcount{display:none}}</style>
 </body>
 </html>
