@@ -362,7 +362,7 @@ U.push(...CPU);
 const PK0=W(R('f',[],g=>0,'لا تترتب مواقف على مساحة مواقف السيارات',null,'مساحة مواقف السيارات (م²)'),'مساحة مواقف السيارات لا تُحسب عليها مواقف، فالمطلوب لها صفر.');
 U.push(['مواقف سيارات',Object.fromEntries([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(k=>[k,PK0]))]);
 // يُضاف في آخر القائمة لأن الصفوف المحفوظة تشير إلى الاستعمال برقم ترتيبه
-U.push(['مكررات الأدراج والممرات (المخطط الشمولي)',{10:W(L('f',100,'مساحة مكررات الأدراج والممرات (م²)'),'تُضاف مع المكاتب أو البناء التجاري: موقف لكل 100م²، وتُدخل مساحتها منفصلة عن صافي مساحة الاستعمال.')}]);
+U.push(['مكررات الأدراج والممرات (المخطط الشمولي)',{10:W(L('f',100,'مساحة مكررات الأدراج والممرات (م²)'),'تُضاف مع المكاتب أو البناء التجاري: موقف لكل 100م². عند إضافتها كاستعمال جديد تُخصم مساحتها من مساحة الاستعمال الموجود على الطابق نفسه.')}]);
 const SYS={a:'أمانة عمّان الكبرى',m:'البلديات (خارج أمانة عمّان)'};
 const isM=id=>id>=11;
 const perOK=(sys,role,id)=>sys==='m'?isM(id):(!isM(id)||(role!=='new'&&id===11));
@@ -416,27 +416,31 @@ const isNew=r=>r.role?r.role==='new':!!(r.cut||r.alloc||r.of);
 const pIdx=id=>P.findIndex(p=>p.id==id);
 const takenFrom=(id,rows)=>(rows||st.rows).filter(r=>isNew(r)&&r.take).reduce((s,r)=>s+(r.take[id]||0),0);
 const remOf=x=>(x.area||0)-takenFrom(x.id);
-const takeTxt=r=>r.take?Object.keys(r.take).filter(k=>r.take[k]>0).map(k=>{const x=st.rows.find(y=>y.id==k);return x?fmt(r.take[k])+' م² من '+pl(x.p):''}).filter(Boolean).join('، '):'';
-function fillSrc(){const fl=+$('flr').value,nw=$('role').value==='new';
-  const ex=st.rows.filter(x=>x.fl===fl&&!isNew(x)).sort((a,b)=>pIdx(a.p)-pIdx(b.p)),nr=st.rows.filter(x=>x.fl===fl&&isNew(x));
+const takeTxt=r=>r.take?Object.keys(r.take).filter(k=>r.take[k]>0).map(k=>{const x=st.rows.find(y=>y.id==k);return x?fmt(r.take[k])+' م² من '+(isNew(x)?'#'+rowNo(x.id)+' '+U[x.u][0]:pl(x.p)):''}).filter(Boolean).join('، '):'';
+let tkMan=false,tkFl=null;
+function fillSrc(){const fl=+$('flr').value,nw=$('role').value==='new',keep=tkMan&&tkFl===fl?readTake().t:null;tkMan=!!keep;tkFl=fl;
+  const ex=st.rows.filter(x=>x.fl===fl&&!isNew(x)).sort((a,b)=>pIdx(a.p)-pIdx(b.p)),nr=st.rows.filter(x=>x.fl===fl&&isNew(x)&&!(nw&&x.area>0)),nsrc=st.rows.filter(x=>x.fl===fl&&isNew(x)&&x.area>0);
   const tot=ex.reduce((s,x)=>s+(x.area||0),0),rem=ex.reduce((s,x)=>s+remOf(x),0);
   let h='';
-  if(nw){const ea=ex.filter(x=>x.area>0);
-    h=ea.length?`<span class="tlh">وزّع مساحة الاستعمال الجديد على المساحات المرخصة على ${FL[fl]}</span><ol class="tl tk">${ea.map(x=>{const rm=remOf(x);return`<li><b>${pl(x.p)}</b><span>#${rowNo(x.id)} ${esc(U[x.u][0])}<br><small>مرخص ${fmt(x.area)} · متبقي ${fmt(rm)} م²</small></span><input type="number" inputmode="decimal" min="0" max="${rm}" step="any" placeholder="0" data-take="${x.id}" aria-label="المحوّل من مساحة ${pl(x.p)}"></li>`}).join('')}</ol><p class="tks" id="tkS"></p>`
-      :`<span class="warn">لا توجد مساحات قائمة مرخصة على ${FL[fl]}. أدخلها أولاً كـ«مساحة قائمة مرخصة» إذا كان الاستعمال الجديد مضافاً عليها، وإلا تُعتبر كل المساحة مضافة جديدة.</span>`;
+  if(nw){const ea=ex.filter(x=>x.area>0).concat(nsrc);
+    h=ea.length?`<span class="tlh">تُخصم مساحة الاستعمال الجديد من المساحات الموجودة على ${FL[fl]}</span><ol class="tl tk">${ea.map(x=>{const rm=remOf(x);return`<li><b>${pl(x.p)}</b><span>#${rowNo(x.id)} ${esc(U[x.u][0])}<br><small>${isNew(x)?'جديد':'مرخص'} ${fmt(x.area)} · متبقي ${fmt(rm)} م²</small></span><input type="number" inputmode="decimal" min="0" max="${rm}" step="any" placeholder="0" data-take="${x.id}" aria-label="المحوّل من مساحة ${pl(x.p)}"></li>`}).join('')}</ol><p class="tks" id="tkS"></p>`
+      :`<span class="warn">لا توجد مساحات مدخلة على ${FL[fl]}. أدخلها أولاً كـ«مساحة قائمة مرخصة» إذا كان الاستعمال الجديد مضافاً عليها، وإلا تُعتبر كل المساحة مضافة جديدة.</span>`;
   }else{
     h=ex.length?`<span class="tlh">المساحات المرخصة على ${FL[fl]}: ${fmt(tot)} م²${rem<tot?' (متبقي '+fmt(rem)+')':''}</span><ol class="tl">${ex.map(x=>`<li><b>${pl(x.p)}</b><span>#${rowNo(x.id)} ${esc(U[x.u][0])}</span><em>${x.area?fmt(x.area)+' م²':(x.n||'')}</em></li>`).join('')}</ol>`:'لا توجد مساحات مرخصة على هذا الطابق بعد.';
   }
   if(nr.length)h+=`<span class="tlh" style="margin-top:6px">الاستعمال الجديد على ${FL[fl]}</span><ol class="tl tln">${nr.map(x=>`<li><b>${pl(x.p)}</b><span>#${rowNo(x.id)} ${esc(U[x.u][0])}${x.take?'<br><small>'+takeTxt(x)+'</small>':''}</span><em>${fmt(x.area||0)} م²</em></li>`).join('')}</ol>`;
   $('flInfo').innerHTML=h;
   $('areaL').textContent=nw&&+$('per').value!==10?'المساحة الكلية للاستعمال الجديد (م²)':(rule()&&rule().fl)||'المساحة (م²)';
-  document.querySelectorAll('[data-take]').forEach(i=>i.oninput=sumTake);sumTake()}
+  document.querySelectorAll('[data-take]').forEach(i=>{if(keep&&keep[i.dataset.take])i.value=keep[i.dataset.take];i.oninput=()=>{tkMan=true;sumTake()}});if(keep)sumTake();else autoTake()}
+// الخصم التلقائي: من أكبر مساحة متبقية على الطابق أولاً، ويبقى قابلاً للتعديل
+function autoTake(){if(tkMan)return;const ru=rule();let a=ru&&ru.a?parseFloat($('area').value)||0:0;
+  [...document.querySelectorAll('[data-take]')].sort((x,y)=>y.max-x.max).forEach(i=>{const v=Math.min(Math.max(0,+i.max),Math.max(0,a));i.value=v>0?+v.toFixed(4):'';a-=v});tkMsg()}
 function readTake(){const t={};let s=0;document.querySelectorAll('[data-take]').forEach(i=>{const v=parseFloat(i.value)||0;if(v){t[i.dataset.take]=v;s+=v}});return{t,s}}
-function tkMsg(){const el=$('tkS');if(!el)return;const {s}=readTake(),a=parseFloat($('area').value)||0;el.textContent=s?('المحوّل '+fmt(s)+' م²'+(a>s+1e-9?' + مساحة مضافة جديدة '+fmt(a-s)+' م²':'')):'أدخل كم متر من كل فترة ترخيص صارت للاستعمال الجديد. السدة تُدخل كطابق لحالها.'}
+function tkMsg(){const el=$('tkS');if(!el)return;const {s}=readTake(),a=parseFloat($('area').value)||0;el.textContent=s?('المخصوم '+fmt(s)+' م²'+(a>s+1e-9?' + مساحة مضافة جديدة '+fmt(a-s)+' م² لا تُخصم من الطابق':'')):a>0&&rule()&&rule().a?'لن يُخصم شيء من الطابق: '+fmt(a)+' م² تُحسب مساحة مضافة جديدة.':'تُخصم المساحة تلقائياً من أكبر مساحة متبقية، ويمكنك تعديل التوزيع. إذا كانت مساحة إضافية فوق مساحة الطابق اكتب 0. السدة تُدخل كطابق لحالها.'}
 function sumTake(){const {s}=readTake(),a=$('area');if(s&&(a.dataset.auto==='1'||!(parseFloat(a.value)>0)||parseFloat(a.value)<s)){a.value=s;a.dataset.auto='1'}tkMsg()}
 $('flr').onchange=fillFields;$('cat').onchange=()=>{$('use').value='';fillUses()};
 $('role').onchange=()=>{st.role=$('role').value;save();fillPer();fillUses()};
-$('area').addEventListener('input',()=>{$('area').dataset.auto='';tkMsg()});
+$('area').addEventListener('input',()=>{$('area').dataset.auto='';if(tkMan)tkMsg();else autoTake()});
 function core(rows){
   const G=new Map();let T=0,TR=0;
   rows.forEach(r=>{const ru=U[r.u]&&U[r.u][1][r.p];if(!ru)return;const key=r.p+'|'+r.u;
@@ -445,16 +449,17 @@ function core(rows){
   G.forEach(g=>{const ru=U[g.u][1][g.p];g.cr=isR(g.p,ru)&&st.rnd;g.raw=(g.f+g.c+g.m+g.n+g.n2+g.s+g.acc)?ru.calc(g):0;g.v=g.cr&&isFinite(g.raw)?Math.ceil(g.raw-1e-9):g.raw;g.ok=isFinite(g.v);if(g.ok){T+=g.v;TR+=g.raw}});
   return{G:[...G.values()],T,TR}}
 function state(rows){const ex=rows.filter(x=>!isNew(x)),nw=rows.filter(isNew);
-  const ad=ex.map(x=>{const k=takenFrom(x.id,nw);return k?{...x,area:Math.max(0,(x.area||0)-k)}:x});
-  const A=core(ex),B=core(ad),C=core(nw),fr=A.T-B.T;return{A,B,C,E0:A.T,E1:B.T,N:C.T,fr,dif:C.T+B.T,req:C.T+B.T,rE0:A.TR,rN:C.TR,rfr:A.TR-B.TR,rdif:C.TR+B.TR}}
+  const less=x=>{const k=takenFrom(x.id,nw);return k?{...x,area:Math.max(0,(x.area||0)-k)}:x},ad=ex.map(less);
+  const A=core(ex),B=core(ad),C=core(nw.map(less)),D=core(nw),fr=A.T-B.T;return{A,B,C,D,rD:D.TR,E0:A.T,E1:B.T,N:C.T,fr,dif:C.T+B.T,req:C.T+B.T,rE0:A.TR,rN:C.TR,rfr:A.TR-B.TR,rdif:C.TR+B.TR}}
 const gA=g=>{const ru=U[g.u]&&U[g.u][1][g.p],a=ru&&ru.a?String(ru.a):'fcm';return['f','c','m'].reduce((t,k)=>t+(a.includes(k)?g[k]:0),0)},tIn=(g,t)=>{const ru=U[g.u]&&U[g.u][1][g.p];return !ru||!ru.a||String(ru.a).includes(t)};
 function compute(){
   const out=[];let pv=null;const ok=st.rows.filter(r=>U[r.u]&&U[r.u][1][r.p]);
   ok.forEach((r,k)=>{const s=state(ok.slice(0,k+1));const inc=isNew(r)?(s.rdif-(pv?pv.rdif:0)):(s.rE0-(pv?pv.rE0:0));
-    const nn=isNew(r)?s.rN-(pv?pv.rN:0):0,ff=isNew(r)?s.rfr-(pv?pv.rfr:0):0;pv=s;out.push({r,inc,nn,ff,s})});
-  const F=state(ok),gm=new Map([...F.A.G,...F.C.G].map(g=>[(F.C.G.includes(g)?'n':'e')+g.key,g]));
+    const nn=isNew(r)?s.rD-(pv?pv.rD:0):0,ff=isNew(r)?s.rfr-(pv?pv.rfr:0):0;pv=s;out.push({r,inc,nn,ff,s})});
+  const F=state(ok),gm=new Map([...F.A.G,...F.D.G].map(g=>[(F.D.G.includes(g)?'n':'e')+g.key,g])),cm=new Map(F.C.G.map(g=>[g.key,g]));
   out.forEach(o=>{const r=o.r,g=gm.get((isNew(r)?'n':'e')+r.p+'|'+r.u),ga=g?gA(g):0;
-    if(g&&g.ok&&r.area&&r.t&&ga>0&&!(g.n||g.n2||g.s||g.acc)){const sh=tIn(g,r.t)?g.raw*r.area/ga:0;o.sh=1;if(isNew(r)){o.nn=sh;o.inc=sh}else o.inc=sh}});
+    if(g&&g.ok&&r.area&&r.t&&ga>0&&!(g.n||g.n2||g.s||g.acc)){const sh=tIn(g,r.t)?g.raw*r.area/ga:0;o.sh=1;if(isNew(r)){o.nn=sh;o.inc=sh}else o.inc=sh}
+    if(isNew(r)){const c=cm.get(r.p+'|'+r.u),ca=c?gA(c):0;o.nr=!c||!g?o.nn:!c.ok?NaN:o.sh?(ca>0&&tIn(c,r.t)?c.raw*remOf(r)/ca:0):g.raw>0?o.nn*c.raw/g.raw:o.nn}});
   const bG=new Map(F.B.G.map(g=>[g.key,g]));out.forEach(o=>{if(isNew(o.r))return;const g=bG.get(o.r.p+'|'+o.r.u),rm=o.r.area?remOf(o.r):0,ga=g?gA(g):0;o.aft=g&&g.ok&&o.r.area&&o.r.t&&ga>0&&!(g.n||g.n2||g.s||g.acc)?(tIn(g,o.r.t)?g.raw*rm/ga:0):(o.r.area&&rm<=1e-9?0:o.inc)});
   return{out,...F}}
 const pkOpen={lic:false,act:false};
@@ -482,7 +487,7 @@ function render(){
   C.G.forEach(g=>{if(!g.ok)return;const e=U[g.u][1][g.p].ext;if(e){const o=e(g);for(const k in o){if(k==='ambc')continue;const v=g.cr||o.ambc?Math.ceil(o[k]-1e-9):o[k];ex[k]=(ex[k]||0)+v}}});
   $('bigT').textContent=fmt(req);$('bigS').textContent='المرخص بعد الاستعمالات المضافة '+fmt(E1)+' + الجديد '+fmt(N)+(mu?' − 20% تعدد استعمال لمواقف الأمانة قبل 2018 ('+fmt(cut)+')':'')+(paid||showAct?' · المتوفرة '+fmt(actT)+' + المدفوع بدل '+fmt(paid)+' · النقص: '+shT:'')+(st.nopark?' · البناء مرخص أصلاً بدون مواقف':'');
   $('tblW').innerHTML=out.length?`<table class="stack"><thead><tr><th>#</th><th>النوع</th><th>تاريخ النظام</th><th>الاستعمال</th><th>الطابق</th><th class="num">المساحة م²</th><th class="num">العدد</th><th class="num">المواقف</th><th class="num">المطلوب حتى الآن</th><th></th></tr></thead><tbody>${out.map((o,i)=>{const r=o.r,cru=U[r.u]&&U[r.u][1][r.p],cn=cru&&cru.cnt?cru.cnt(r):[r.n?(r.n):'',r.n2?('أجنحة '+r.n2):''].filter(Boolean).join('، '),nw=isNew(r);
-    const rm=nw?0:remOf(r),ar=r.area?fmt(r.area)+(nw?(r.take?'<br><span class="ex">محوّل: '+takeTxt(r)+'</span>':''):(rm<r.area?'<br><span class="ex">متبقي '+fmt(rm)+'</span>':'')):'–';
+    const rm=remOf(r),ar=r.area?fmt(r.area)+(nw&&takeTxt(r)?'<br><span class="ex">مخصوم: '+esc(takeTxt(r))+'</span>':'')+(rm<r.area?'<br><span class="ex">متبقي '+fmt(rm)+'</span>':''):'–';
     const pk=!isFinite(o.inc)?'خطأ':nw?'+'+fmt(o.nn):fmt(o.inc);
     return`<tr class="${nw?'rn':''}"><td data-l="#">${i+1}</td><td data-l="النوع"><span class="tag${nw?' tn':''}">${nw?'جديد':'مرخص'}</span></td><td data-l="تاريخ النظام" class="num" style="text-align:start">${pl(r.p)}</td><td data-l="الاستعمال">${esc(U[r.u][0])}</td><td data-l="الطابق">${FL[r.fl]}${r.t&&r.area?' <span class="ex">('+AT[r.t]+')</span>':''}</td><td data-l="المساحة م²" class="num">${ar}</td><td data-l="العدد" class="num">${cn||'–'}</td><td data-l="المواقف" class="num">${pk}</td><td data-l="المطلوب حتى الآن" class="num cum">${fmt(o.s.rdif)}</td><td><button class="x" type="button" data-del="${r.id}" aria-label="حذف الصف">✕</button></td></tr>`}).join('')}<tr class="tot"><td colspan="8" data-l=""><b>المجموع${st.rnd?' (بعد جبر الكسر لموقف كامل)':''}</b></td><td class="num cum" data-l="المجموع"><b>${fmt(raw)}</b></td><td></td></tr></tbody></table>`:'<div class="empty">لا توجد إدخالات بعد. أدخل المساحات المرخصة بتواريخ ترخيصها، ثم الاستعمال الجديد ووزّع مساحته عليها.</div>';
   $('exNote').hidden=!st.sample||!out.length;
@@ -494,7 +499,7 @@ function render(){
     let h2='<h3 class="gh" style="margin-top:28px">بعد الاستعمالات المضافة: المساحة الأصلية المتبقية + الاستعمال الجديد</h3><table class="stack"><thead><tr><th>البند</th><th>تاريخ النظام</th><th>الاستعمال</th><th>الطابق</th><th class="num">المساحة م²</th><th class="num">المواقف</th></tr></thead><tbody>';
     exs.forEach(o=>{const rm=o.r.area?remOf(o.r):0;if(o.r.area&&rm<=1e-9)return;const g=bg.get(o.r.p+'|'+o.r.u);h2+=tr(o,o.r.area?rm:0,o.r.area&&o.r.t&&g&&!(g.n||g.n2||g.s||g.acc)?shr(g,rm,o.r.t):o.inc,'','متبقي')});
     h2+=`<tr><td colspan="5" data-l=""><b>مجموع مواقف المساحة الأصلية بعد الاستعمالات المضافة</b></td><td class="num cum" data-l="المجموع">${fmt(E1)}</td></tr>`;
-    nws.forEach(o=>{h2+=tr(o,o.r.area||0,o.nn,'rn','جديد')});
+    nws.forEach(o=>{const rm=o.r.area?remOf(o.r):0;if(o.r.area&&rm<=1e-9)return;h2+=tr(o,rm,o.nr,'rn','جديد')});
     h2+=`<tr><td colspan="5" data-l=""><b>مجموع مواقف الاستعمال الجديد</b></td><td class="num cum" data-l="المجموع">${fmt(N)}</td></tr>`;
     if(mu)h2+=`<tr><td colspan="5" data-l=""><b>المجموع (المتبقي ${fmt(E1)} + الجديد ${fmt(N)})</b></td><td class="num cum" data-l="المجموع">${fmt(raw)}</td></tr><tr><td colspan="5" data-l=""><b>تعدد استعمال: ناقص 20% من مواقف الأجزاء المرخصة بأنظمة الأمانة قبل 2018 (${fmt(preP)} × 20%)</b></td><td class="num cum" data-l="التخفيض">− ${fmt(cut)}</td></tr>`;
     h2+=`<tr class="tot"><td colspan="5" data-l=""><b>عدد المواقف المطلوب حالياً ${mu?'(بعد تعدد الاستعمال: '+fmt(raw-preP)+' + '+fmt(preP)+' × 80%)':'(المتبقي '+fmt(E1)+' + الجديد '+fmt(N)+')'}</b></td><td class="num cum" data-l="المطلوب"><b>${fmt(req)}</b></td></tr>`+(paid||showAct?`<tr><td colspan="5" data-l=""><b>ناقص المواقف المتوفرة فعلياً</b></td><td class="num cum" data-l="المتوفرة">${fmt(actT)}</td></tr><tr><td colspan="5" data-l=""><b>ناقص مواقف مدفوع عنها بدل</b></td><td class="num cum" data-l="البدل">${fmt(paid)}</td></tr><tr class="tot"><td colspan="5" data-l=""><b>النقص</b></td><td class="num cum" data-l="النقص"><b>${shT}</b></td></tr>`:'')+(st.nopark?`<tr><td colspan="6" data-l=""><span class="tag">مؤشر</span> البناء مرخص أصلاً بدون مواقف سيارات</td></tr>`:'')+`</tbody></table>`;
@@ -548,14 +553,16 @@ $('frm').addEventListener('submit',e=>{e.preventDefault();const r=rule();if(!r)r
   if([row.area,row.n,row.n2,row.s].some(v=>v<0)){$('msg').textContent='لا يمكن إدخال قيم سالبة.';return}
   if(!vals.some(v=>v>0)){$('msg').textContent=r.a?'أدخل المساحة'+(r.x.length&&r.x[0].k!=='s'?' أو العدد':'')+' أولاً.':'أدخل العدد أولاً.';return}
   if(st.sample){if(row.role==='ex'||!row.take)st.rows=[];st.sample=false}
-  st.rows.push(row);save();render();fillSrc();
-  $('area').value='';r.x.forEach(x=>{$('c_'+x.k).value=''});
+  st.rows.push(row);save();render();tkMan=false;fillSrc();
+  $('area').value='';autoTake();r.x.forEach(x=>{$('c_'+x.k).value=''});
   $('msg').textContent='';$('area').hidden||$('area').focus()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=+b.dataset.del;if(!st.rows.some(r=>r.id===id))return;last=JSON.parse(JSON.stringify(st.rows));st.rows=st.rows.filter(r=>r.id!==id);st.rows.forEach(r=>{if(r.take&&r.take[id]!=null){delete r.take[id]}});$('undo').hidden=false;save();render();fillSrc()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=+b.dataset.del;if(!st.rows.some(r=>r.id===id))return;last=JSON.parse(JSON.stringify(st.rows));const pool={...((st.rows.find(r=>r.id===id)||{}).take||{})};st.rows=st.rows.filter(r=>r.id!==id);
+  // ما خُصم من الصف المحذوف يرجع خصمه على المساحة التي أخذ منها هذا الصف، حتى تبقى مساحة الطابق ثابتة
+  st.rows.forEach(r=>{if(r.take&&r.take[id]!=null){let k=r.take[id];delete r.take[id];for(const q in pool){const v=Math.min(k,pool[q]);if(v>0){r.take[q]=(r.take[q]||0)+v;pool[q]-=v;k-=v}}}});$('undo').hidden=false;save();render();fillSrc()});
 $('undo').onclick=()=>{if(!last)return;st.rows=last;last=null;$('undo').hidden=true;save();render();fillSrc()};
 let armed=0;$('clr').onclick=()=>{if(!armed){armed=1;$('clr').textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{armed=0;$('clr').textContent='مسح الكل'},3000);return}
   armed=0;$('clr').textContent='مسح الكل';st.rows=[];st.paid=0;st.licp=0;st.pk=null;st.nopark=false;st.mu=false;st.sample=false;st.pid=null;last=null;$('undo').hidden=true;save();render();fillSrc()};
-$('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تاريخ النظام','الاستعمال','الطابق','نوع المساحة','المساحة','المحوّل منه / من','العدد','المواقف','المطلوب حتى الآن'].join('\t'),...R.out.map((o,i)=>[i+1,isNew(o.r)?'جديد':'مرخص',pl(o.r.p),U[o.r.u][0],FL[o.r.fl],o.r.t?AT[o.r.t]:'',o.r.area||'',isNew(o.r)?takeTxt(o.r):(o.r.area?fmt(o.r.area-remOf(o.r)):''),o.r.n||'',isFinite(o.inc)?o.inc.toFixed(2):'خطأ',o.s.rdif.toFixed(2)].join('\t')),
+$('copy').onclick=async()=>{const R=compute();const t=[['#','النوع','تاريخ النظام','الاستعمال','الطابق','نوع المساحة','المساحة','المحوّل منه / من','العدد','المواقف','المطلوب حتى الآن'].join('\t'),...R.out.map((o,i)=>[i+1,isNew(o.r)?'جديد':'مرخص',pl(o.r.p),U[o.r.u][0],FL[o.r.fl],o.r.t?AT[o.r.t]:'',o.r.area||'',isNew(o.r)?[takeTxt(o.r),remOf(o.r)<(o.r.area||0)?'خُصم منه '+fmt(o.r.area-remOf(o.r)):''].filter(Boolean).join('، '):(o.r.area?fmt(o.r.area-remOf(o.r)):''),o.r.n||'',isFinite(o.inc)?o.inc.toFixed(2):'خطأ',o.s.rdif.toFixed(2)].join('\t')),
   ['','','','','','','','','','مواقف قبل الاستعمالات المضافة',R.E0.toFixed(2)].join('\t'),['','','','','','','','','','مواقف بعد الاستعمالات المضافة',R.E1.toFixed(2)].join('\t'),['','','','','','','','','','مواقف الجديد',R.N.toFixed(2)].join('\t'),['','','','','','','','','','المطلوب حالياً',R.req.toFixed(2)].join('\t')].join('\n');
   try{await navigator.clipboard.writeText(t);$('copy').textContent='تم النسخ ✓'}catch(e){$('copy').textContent='تعذّر النسخ'}setTimeout(()=>{$('copy').textContent='نسخ الجدول (للصق في إكسل)'},2000)};
 
