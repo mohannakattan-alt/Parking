@@ -108,7 +108,7 @@ tr.tot td{background:var(--yel);color:var(--yelink)}
 .rep .rtot{background:#ffe600;color:#111110;padding:6px 14px;text-align:center;font-weight:700}.rep .rtot b{display:block;font-size:30px;line-height:1.1}
 .rep table{width:100%;border-collapse:collapse;font-size:12px}.rep th,.rep td{border-bottom:1px solid #d8d8d4;padding:4px 6px;text-align:start;vertical-align:top;display:table-cell!important}
 .rep thead{display:table-header-group!important}.rep tr{display:table-row!important;page-break-inside:avoid}.rep td::before{content:none!important}
-.rep .num{text-align:end}.rep .scroll{overflow:visible!important}.rep th,.rep td{white-space:normal!important}.rep td .ex{display:block}.rep td[data-l="تاريخ النظام"]{white-space:nowrap!important}.rep table{table-layout:auto}.rep .kv{display:grid;grid-template-columns:1fr auto;gap:2px 16px}.rep .kv>*{border-bottom:1px solid #d8d8d4;padding:3px 0}
+.rep .num{text-align:end}.rep td.num:not([data-l="تاريخ النظام"]){white-space:nowrap!important}.rep .scroll{overflow:visible!important}.rep th,.rep td{white-space:normal!important}.rep td .ex{display:block}.rep td[data-l="تاريخ النظام"]{white-space:nowrap!important}.rep table{table-layout:auto}.rep .kv{display:grid;grid-template-columns:1fr auto;gap:2px 16px}.rep .kv>*{border-bottom:1px solid #d8d8d4;padding:3px 0}
 .rep .note,.rep .ex{color:#5d5d58;font-size:11px}.rep .tag{border:1px solid #999;padding:0 6px;font-size:11px}.rep .tag.tn,.rep tr.tot td{background:#ffe600}
 .pfoot{display:none}
 .ed{cursor:pointer;border-bottom:1.5px dotted var(--mute);white-space:nowrap}.ed:hover,.ed:focus-visible{background:var(--yel);color:var(--yelink);outline:none}
@@ -786,17 +786,25 @@ function pdfBytes(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
   put(x+'trailer\n<< /Size '+(3+N*3)+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
   return new Blob(parts,{type:'application/pdf'})}
 const b64u8=d=>{const s=atob(d.split(',')[1]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-async function makePdf(rep){const W=780,S=2,r0=rep.getBoundingClientRect(),H=Math.ceil(rep.scrollHeight);
-  const cuts=new Set([0,H]);rep.querySelectorAll('tr,h2,h3,p,.rhd,.kv>*,section').forEach(e=>{const r=e.getBoundingClientRect();if(!(e.tagName==='TR'&&(e.parentNode.tagName==='THEAD'||!e.previousElementSibling)))cuts.add(Math.round(r.top-r0.top)-2);if(!/^H[23]$/.test(e.tagName)&&!(e.tagName==='TR'&&e.parentNode.tagName==='THEAD'))cuts.add(Math.round(r.bottom-r0.top))});
+async function makePdf(rep){const W=780,S=2;
+  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n').replace(/]]>/g,'');
+  // القياس داخل إطار معزول بنفس خط وعرض الصورة المرسومة: خط الموقع لا يصل إلى الصورة، والقياس به يقطع السطور
+  const fr=document.createElement('iframe');fr.style.cssText=`position:fixed;top:0;left:-12000px;border:0;width:${W*S}px;height:1200px`;document.body.appendChild(fr);
+  const fd=fr.contentDocument;fd.open();fd.write('<!doctype html><html><head><style>'+css+'</style></head><body></body></html>');fd.close();
+  const bx=fd.createElement('div');bx.style.cssText=`width:${W}px;background:#fff`;rep=fd.importNode(rep,true);bx.appendChild(rep);fd.body.appendChild(bx);
+  const r0=rep.getBoundingClientRect(),H=Math.ceil(r0.height),top=e=>Math.round(e.getBoundingClientRect().top-r0.top),bot=e=>Math.round(e.getBoundingClientRect().bottom-r0.top);
+  const cuts=new Set([0,H]);rep.querySelectorAll('tr,h2,h3,p,.rhd,section').forEach(e=>{const tr=e.tagName==='TR',hd=tr&&e.parentNode.tagName==='THEAD';
+    if(tr){const b=[...e.closest('table').querySelectorAll('tr')].filter(x=>x.parentNode.tagName!=='THEAD'),i=b.indexOf(e);if(!hd&&i>0&&i<b.length-1)cuts.add(top(e));if(!hd&&i===b.length-1)cuts.add(bot(e));return}
+    if(!/^H[23]$/.test(e.previousElementSibling?.tagName||''))cuts.add(top(e));if(!/^H[23]$/.test(e.tagName))cuts.add(bot(e))});
+  const heads=[...rep.querySelectorAll('thead')].map(h=>({a:top(h),b:bot(h),e:bot(h.closest('table'))}));
   const cs=[...cuts].filter(v=>v>=0&&v<=H).sort((a,b)=>a-b);
-  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-  const html=new XMLSerializer().serializeToString(rep);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;background:#fff"><style>${css.replace(/]]>/g,'')}</style>${html}</div></foreignObject></svg>`;
+  const html=new XMLSerializer().serializeToString(rep);fr.remove();
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;background:#fff"><style>${css}</style>${html}</div></foreignObject></svg>`;
   const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
   const PW=595.28,PH=841.89,M=28,k=(PW-2*M)/W,maxH=Math.floor((PH-2*M)/k)-40;
-  const sl=[];let y=0;while(y<H-1){let e=y+maxH;if(e>=H)e=H;else{const c=cs.filter(v=>v>y+40&&v<=e).pop();if(c)e=c}sl.push([y,e]);y=e}
-  const pages=sl.map(([a,b],i)=>{const h=b-a,cv=document.createElement('canvas');cv.width=W*S;cv.height=h*S+40*S;const g=cv.getContext('2d');
-    g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,a*S,W*S,h*S,0,0,W*S,h*S);
+  const sl=[];let y=0;while(y<H-1){const hd=heads.find(h=>y>=h.b&&y<h.e-1),hh=hd?hd.b-hd.a:0;let e=y+maxH-hh;if(e>=H)e=H;else{const c=cs.filter(v=>v>y+40&&v<=e).pop();if(c)e=c}sl.push([y,e,hd,hh]);y=e}
+  const pages=sl.map(([a,b,hd,hh],i)=>{const h=b-a+hh,cv=document.createElement('canvas');cv.width=W*S;cv.height=h*S+40*S;const g=cv.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);if(hd)g.drawImage(img,0,hd.a*S,W*S,hh*S,0,0,W*S,hh*S);g.drawImage(img,0,a*S,W*S,(b-a)*S,0,hh*S,W*S,(b-a)*S);
     g.fillStyle='#5d5d58';g.font=(11*S)+'px Tahoma,sans-serif';g.textAlign='center';g.direction='rtl';g.fillText('صفحة '+(i+1)+' من '+sl.length,W*S/2,h*S+18*S);g.fillStyle='#8a8a85';g.font=(9.5*S)+'px Tahoma,sans-serif';g.fillText(CPR,W*S/2,h*S+34*S);
     const jpg=b64u8(cv.toDataURL('image/jpeg',0.92)),dh=(h+40)*k;return{jpg,w:cv.width,h:cv.height,dw:PW-2*M,dh,x:M,y:PH-M-dh}});
   return pdfBytes(pages)}
